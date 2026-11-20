@@ -79,6 +79,7 @@
     "risk": "MEDIUM",
     "confidence": 0.78,
     "status": "AWAITING_APPROVAL",
+    "executionStatus": "NOT_STARTED",
     "approvalRequired": true,
     "policyChecks": [
       {
@@ -92,5 +93,6 @@
         "detail": "Metrics source reports delayed data."
       }
     ]
-  }
+  },
+  "allowedActions": ["APPROVE_RECOMMENDATION", "REJECT_RECOMMENDATION"]
 }

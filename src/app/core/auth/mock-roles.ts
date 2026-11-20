@@ -1,0 +1,110 @@
+export const MOCK_ROLE_PROFILES = [
+  {
+    id: 'platform-admin',
+    name: 'Platform admin',
+    initials: 'PA',
+    description: 'Owns workspace access and global platform configuration.',
+    accessSummary: 'Manage platform settings and review operational activity.',
+    capabilities: [
+      'View overview, incidents, and investigation summaries',
+      'Manage users, access, policies, and global configuration',
+      'Review scoped audit history',
+    ],
+    permissionKeys: [
+      'overview:read',
+      'incidents:read',
+      'evidence:read-sensitive',
+      'investigations:read',
+      'recommendations:read',
+      'applications:read',
+      'applications:configure',
+      'integrations:read',
+      'integrations:configure',
+      'policies:configure',
+      'users:manage',
+      'audit:read',
+    ],
+    decisionPreview: false,
+  },
+  {
+    id: 'operator',
+    name: 'Operator',
+    initials: 'OP',
+    description: 'Keeps monitored services and their data sources healthy.',
+    accessSummary: 'Triage incidents and maintain assigned applications and integrations.',
+    capabilities: [
+      'View incidents and diagnostic evidence in assigned scope',
+      'Acknowledge, assign, and triage incidents',
+      'Configure assigned applications and integrations',
+    ],
+    permissionKeys: [
+      'overview:read',
+      'incidents:read',
+      'incidents:triage',
+      'evidence:read-summary',
+      'evidence:read-sensitive',
+      'investigations:read',
+      'recommendations:read',
+      'applications:read',
+      'applications:configure',
+      'integrations:read',
+      'integrations:configure',
+      'audit:read',
+      'feedback:submit',
+    ],
+    decisionPreview: false,
+  },
+  {
+    id: 'engineer',
+    name: 'Engineer',
+    initials: 'EN',
+    description: 'Investigates incidents and reviews proposed actions.',
+    accessSummary: 'Review evidence and preview the human approval workflow.',
+    capabilities: [
+      'Review incidents, evidence, and investigation reports',
+      'Submit approve/reject decisions when explicitly authorized',
+      'Read incident audit history and provide feedback',
+    ],
+    permissionKeys: [
+      'overview:read',
+      'incidents:read',
+      'evidence:read-summary',
+      'evidence:read-sensitive',
+      'investigations:read',
+      'recommendations:read',
+      'recommendation:decide',
+      'applications:read',
+      'audit:read',
+      'feedback:submit',
+    ],
+    decisionPreview: true,
+  },
+  {
+    id: 'viewer',
+    name: 'Viewer',
+    initials: 'VW',
+    description: 'Reads operational status without changing platform state.',
+    accessSummary: 'View summaries, incident timelines, and application health.',
+    capabilities: [
+      'View overview and incident summaries',
+      'Read application health and redacted investigation summaries',
+      'No triage, configuration, approval, or remediation controls',
+    ],
+    permissionKeys: [
+      'overview:read',
+      'incidents:read',
+      'evidence:read-summary',
+      'investigations:read',
+      'recommendations:read',
+      'applications:read',
+    ],
+    decisionPreview: false,
+  },
+] as const;
+
+export type MockRoleProfile = (typeof MOCK_ROLE_PROFILES)[number];
+export type MockRoleId = MockRoleProfile['id'];
+
+export function getMockRole(roleId: string | null): MockRoleProfile | undefined {
+  return MOCK_ROLE_PROFILES.find((role) => role.id === roleId);
+}

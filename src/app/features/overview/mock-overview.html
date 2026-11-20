@@ -1,0 +1,62 @@
+@if (role(); as activeRole) {
+  <div class="workspace-shell">
+    <header class="workspace-header">
+      <a class="workspace-brand" routerLink="/overview" aria-label="OpsPilot AI overview">
+        <span class="workspace-mark" aria-hidden="true">O</span>
+        <span>OpsPilot <strong>AI</strong></span>
+      </a>
+      <div class="workspace-header-actions">
+        <span class="mock-environment"><span></span> MOCK ENVIRONMENT</span>
+        <span class="user-chip"><span>{{ activeRole.initials }}</span>{{ activeRole.name }}</span>
+        <button class="sign-out-button" type="button" (click)="endSession()">Sign out</button>
+      </div>
+    </header>
+
+    <main class="workspace-main">
+      <p class="eyebrow">ROLE PREVIEW · LOCAL MOCK SESSION</p>
+      <section class="welcome-card" aria-labelledby="welcome-heading">
+        <div>
+          <p class="welcome-kicker">WORKSPACE ACCESS PREVIEW</p>
+          <h1 id="welcome-heading">Welcome, {{ activeRole.name }}.</h1>
+          <p class="welcome-description">{{ activeRole.accessSummary }}</p>
+        </div>
+        <div class="welcome-icon" aria-hidden="true">{{ activeRole.initials }}</div>
+      </section>
+
+      <section class="access-section" aria-labelledby="access-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CAPABILITIES</p>
+            <h2 id="access-heading">What this role can access</h2>
+          </div>
+          <span class="capability-count">{{ activeRole.permissionKeys.length }} permissions in mock profile</span>
+        </div>
+        <div class="access-grid">
+          @for (capability of activeRole.capabilities; track capability; let index = $index) {
+            <article class="access-card">
+              <span class="access-number">0{{ index + 1 }}</span>
+              <p>{{ capability }}</p>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="decision-note" aria-labelledby="decision-heading">
+        <span class="decision-icon" aria-hidden="true">i</span>
+        <div>
+          <h2 id="decision-heading">Human-controlled actions</h2>
+          @if (activeRole.decisionPreview) {
+            <p>This mock Engineer profile includes the decision capability so the approval flow can be previewed. In production, the backend grants it explicitly and checks policy on every request.</p>
+          } @else {
+            <p>This profile does not include the mock recommendation decision capability. Production permissions are assigned by the backend and may be scoped by application and environment.</p>
+          }
+        </div>
+      </section>
+
+      <footer class="workspace-footer">
+        <span>Mock session only · No real authentication or API authorization</span>
+        <button type="button" class="switch-role-button" (click)="endSession()">Switch role</button>
+      </footer>
+    </main>
+  </div>
+}

@@ -77,7 +77,8 @@ function applyReadMockError(request, response) {
 
 function applyDecisionMockError(request, response) {
   const mockResponse = request.headers['x-mock-response'];
-  if (mockResponse === 'forbidden' || request.headers['x-mock-role'] === 'viewer') {
+  const mockRole = request.headers['x-mock-role'];
+  if (mockResponse === 'forbidden' || (mockRole && mockRole !== 'engineer')) {
     fixtureError('forbidden', response, 403);
     return true;
   }
@@ -186,10 +187,13 @@ function listIncidents(url) {
   };
 }
 
-function getIncidentDetail(incidentId) {
+function getIncidentDetail(incidentId, mockRole = 'engineer') {
   const detail = clone(fixtures.incidentDetail);
   if (detail.incidentId !== incidentId) {
     return null;
+  }
+  if (mockRole !== 'engineer' || (decisionsByIncident.get(incidentId) ?? []).length > 0) {
+    detail.allowedActions = [];
   }
   detail.events.push(...clone(decisionsByIncident.get(incidentId) ?? []));
   return detail;
@@ -200,7 +204,7 @@ async function submitDecision(request, response, incidentId) {
     return;
   }
 
-  const detail = getIncidentDetail(incidentId);
+  const detail = getIncidentDetail(incidentId, request.headers['x-mock-role'] ?? 'engineer');
   if (!detail) {
     sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
     return;
@@ -230,13 +234,18 @@ async function submitDecision(request, response, incidentId) {
     return;
   }
 
+  if ((decisionsByIncident.get(incidentId) ?? []).length > 0) {
+    fixtureError('conflict', response, 409);
+    return;
+  }
+
   const now = new Date().toISOString();
   const decisionId = `dec-mock-${String(nextDecisionNumber++).padStart(4, '0')}`;
   const receipt = {
     decisionId,
     incidentId,
     decision: body.decision,
-    status: 'PENDING',
+    processingStatus: 'RECEIVED',
     submittedAt: now,
     statusUrl: `/api/v1/incidents/${encodeURIComponent(incidentId)}`,
   };
@@ -293,7 +302,10 @@ async function handleRequest(request, response) {
   const detailMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)$/);
   if (request.method === 'GET' && detailMatch) {
     if (applyReadMockError(request, response)) return;
-    const detail = getIncidentDetail(decodeURIComponent(detailMatch[1]));
+    const detail = getIncidentDetail(
+      decodeURIComponent(detailMatch[1]),
+      request.headers['x-mock-role'] ?? 'engineer',
+    );
     if (!detail) {
       sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
       return;

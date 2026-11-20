@@ -1,0 +1,80 @@
+<main class="login-shell">
+  <section class="brand-panel" aria-labelledby="brand-heading">
+    <a class="wordmark" routerLink="/login" aria-label="OpsPilot AI home">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span>OpsPilot <strong>AI</strong></span>
+    </a>
+
+    <div class="brand-copy">
+      <p class="eyebrow">DEVOPS INCIDENT INTELLIGENCE</p>
+      <h1 id="brand-heading">Clarity for every operational moment.</h1>
+      <p class="brand-description">
+        Explore the incident workflow through the access profile that matches your work.
+      </p>
+
+      <ol class="preview-steps" aria-label="Role preview steps">
+        <li><span>01</span><div><strong>Choose a persona</strong><small>Preview role-specific access</small></div></li>
+        <li><span>02</span><div><strong>Review the workspace</strong><small>See the mock operational overview</small></div></li>
+        <li><span>03</span><div><strong>Keep people in control</strong><small>Decisions remain explicit and auditable</small></div></li>
+      </ol>
+    </div>
+
+    <div class="signal-card" aria-hidden="true">
+      <div class="signal-card-top"><span>PLATFORM SIGNAL</span><span class="live-dot"></span></div>
+      <div class="signal-card-title">Evidence before action</div>
+      <div class="signal-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="signal-card-foot"><span>Logs · Metrics · Deployments</span><span>CONNECTED</span></div>
+    </div>
+    <p class="brand-footnote">Local-first operations · Human-controlled actions</p>
+  </section>
+
+  <section class="role-panel" aria-labelledby="role-heading">
+    <div class="panel-topline">
+      <span class="panel-label">LOCAL ROLE PREVIEW</span>
+      <span class="preview-badge"><span></span> DEMO MODE</span>
+    </div>
+
+    <div class="panel-heading">
+      <p class="eyebrow">SIGN IN TO YOUR WORKSPACE</p>
+      <h2 id="role-heading">Choose a role</h2>
+      <p>Select a persona to preview its capabilities in the mock workspace.</p>
+    </div>
+
+    <div class="role-list" role="group" aria-labelledby="role-heading">
+      @for (role of roles; track role.id) {
+        <button
+          [class]="'role-card role-card--' + role.id + (selectedRole() === role.id ? ' selected' : '')"
+          [attr.aria-pressed]="selectedRole() === role.id"
+          type="button"
+          (click)="selectedRole.set(role.id)"
+        >
+          <span class="role-avatar" aria-hidden="true">{{ role.initials }}</span>
+          <span class="role-copy">
+            <span class="role-name">{{ role.name }}</span>
+            <span class="role-description">{{ role.description }}</span>
+            <span class="capability-list">
+              @for (capability of role.capabilities; track capability) {
+                <span class="capability-item"><span aria-hidden="true">✓</span>{{ capability }}</span>
+              }
+            </span>
+          </span>
+          <span class="role-check" aria-hidden="true">✓</span>
+        </button>
+      }
+    </div>
+
+    <div class="form-footer">
+      <button
+        class="continue-button"
+        type="button"
+        [disabled]="!selectedRole()"
+        (click)="continueAsSelectedRole()"
+      >
+        Continue to workspace <span aria-hidden="true">→</span>
+      </button>
+      <p class="demo-disclaimer" role="note">
+        <strong>Mock login only.</strong> No password or identity provider is used. Production access must come from the platform's authenticated session and backend permissions.
+      </p>
+    </div>
+  </section>
+</main>

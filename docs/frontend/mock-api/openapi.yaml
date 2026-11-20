@@ -253,8 +253,18 @@ components:
       enum: [CRITICAL, HIGH, MEDIUM, LOW]
     IncidentStatus:
       type: string
-      description: Provisional values; backend must confirm the state machine.
-      enum: [OPEN, INVESTIGATING, AWAITING_APPROVAL, ACTION_PENDING, RESOLVED, CLOSED]
+      description: Provisional incident lifecycle; see domain-model.md for proposed transitions.
+      enum: [OPEN, ACKNOWLEDGED, INVESTIGATING, AWAITING_APPROVAL, ACTION_PENDING, ACTION_RUNNING, ACTION_FAILED, INVESTIGATION_FAILED, RESOLVED, CLOSED]
+    InvestigationStatus:
+      type: string
+      enum: [QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED]
+    RecommendationStatus:
+      type: string
+      description: Human decision lifecycle; independent from execution.
+      enum: [PROPOSED, AWAITING_APPROVAL, APPROVED, REJECTED, EXPIRED, WITHDRAWN]
+    ExecutionStatus:
+      type: string
+      enum: [NOT_STARTED, QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED]
     SourceHealth:
       type: object
       required: [source, status, lastUpdatedAt]
@@ -302,8 +312,9 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         investigationStatus:
-          type: [string, 'null']
-          enum: [QUEUED, RUNNING, COMPLETED, FAILED, null]
+          anyOf:
+            - $ref: '#/components/schemas/InvestigationStatus'
+            - type: 'null'
     IncidentPage:
       type: object
       required: [items, page]
@@ -349,7 +360,7 @@ components:
         summary: { type: string }
     Recommendation:
       type: object
-      required: [recommendationId, title, rationale, risk, status, approvalRequired]
+      required: [recommendationId, title, rationale, risk, status, executionStatus, approvalRequired]
       properties:
         recommendationId: { type: string }
         title: { type: string }
@@ -362,8 +373,9 @@ components:
           minimum: 0
           maximum: 1
         status:
-          type: string
-          enum: [PROPOSED, AWAITING_APPROVAL, REJECTED, APPROVED, EXECUTING, COMPLETED, FAILED]
+          $ref: '#/components/schemas/RecommendationStatus'
+        executionStatus:
+          $ref: '#/components/schemas/ExecutionStatus'
         approvalRequired: { type: boolean }
         policyChecks:
           type: array
@@ -378,7 +390,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/IncidentSummary'
         - type: object
-          required: [events, evidence, investigation, recommendation]
+          required: [events, evidence, investigation, recommendation, allowedActions]
           properties:
             events:
               type: array
@@ -392,12 +404,19 @@ components:
               type: object
               required: [status, summary, updatedAt]
               properties:
-                status: { type: string, enum: [QUEUED, RUNNING, COMPLETED, FAILED] }
+                status:
+                  $ref: '#/components/schemas/InvestigationStatus'
                 summary: { type: [string, 'null'] }
                 confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
                 updatedAt: { type: string, format: date-time }
             recommendation:
               $ref: '#/components/schemas/Recommendation'
+            allowedActions:
+              type: array
+              description: Current server-permitted actions for this actor and resource; informational only, server still checks mutations.
+              items:
+                type: string
+                enum: [ACKNOWLEDGE, START_INVESTIGATION, APPROVE_RECOMMENDATION, REJECT_RECOMMENDATION, CLOSE, REOPEN]
     DecisionRequest:
       type: object
       required: [decision]
@@ -411,12 +430,14 @@ components:
           maxLength: 2000
     DecisionReceipt:
       type: object
-      required: [decisionId, incidentId, decision, status, submittedAt, statusUrl]
+      required: [decisionId, incidentId, decision, processingStatus, submittedAt, statusUrl]
       properties:
         decisionId: { type: string }
         incidentId: { type: string }
         decision: { type: string, enum: [APPROVE, REJECT] }
-        status: { type: string, enum: [PENDING] }
+        processingStatus:
+          type: string
+          enum: [RECEIVED]
         submittedAt: { type: string, format: date-time }
         statusUrl: { type: string, format: uri-reference }
     ApiError:

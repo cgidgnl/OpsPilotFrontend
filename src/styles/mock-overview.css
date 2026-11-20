@@ -1,0 +1,47 @@
+app-mock-overview-page { display: block; min-height: 100vh; background: #f4f7fb; }
+.workspace-shell { min-height: 100vh; }
+.workspace-header { display: flex; min-height: 76px; align-items: center; justify-content: space-between; padding: 0 clamp(20px, 5vw, 72px); border-bottom: 1px solid #e5ebf2; background: #fff; }
+.workspace-brand { display: inline-flex; align-items: center; gap: 10px; color: #142944; font-size: 17px; font-weight: 700; letter-spacing: -0.04em; text-decoration: none; }
+.workspace-brand strong { color: #4385c8; }
+.workspace-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; color: #fff; background: #1d4773; font-size: 14px; font-weight: 700; }
+.workspace-header-actions { display: flex; align-items: center; gap: 17px; }
+.mock-environment { display: inline-flex; align-items: center; gap: 8px; color: #65768c; font-size: 9px; font-weight: 750; letter-spacing: 0.09em; }
+.mock-environment > span { width: 7px; height: 7px; border-radius: 50%; background: #e4a642; }
+.user-chip { display: inline-flex; align-items: center; gap: 8px; color: #40536d; font-size: 11px; font-weight: 650; }
+.user-chip > span { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 50%; color: #fff; background: #356eaa; font-size: 9px; }
+.sign-out-button, .switch-role-button { border: 0; color: #426182; background: transparent; font-size: 11px; font-weight: 650; cursor: pointer; }
+.workspace-main { width: min(100% - 40px, 1080px); margin: 0 auto; padding: 52px 0 28px; }
+.eyebrow { margin: 0; color: #6782a2; font-size: 10px; font-weight: 750; letter-spacing: 0.12em; }
+.welcome-card { display: flex; min-height: 206px; align-items: center; justify-content: space-between; margin-top: 15px; padding: 34px 40px; overflow: hidden; border: 1px solid #dce7f3; border-radius: 20px; background: radial-gradient(circle at 88% 12%, rgb(117 171 226 / 19%), transparent 27%), linear-gradient(120deg, #fff, #f5f9fe); }
+.welcome-kicker { margin: 0 0 11px; color: #4381bc; font-size: 9px; font-weight: 750; letter-spacing: 0.13em; }
+.welcome-card h1 { margin: 0; color: #172b46; font-size: clamp(30px, 4vw, 44px); font-weight: 640; letter-spacing: -0.06em; }
+.welcome-description { max-width: 620px; margin: 11px 0 0; color: #718097; font-size: 14px; line-height: 1.6; }
+.welcome-icon { display: grid; width: 78px; height: 78px; flex: 0 0 78px; place-items: center; border: 1px solid #d5e3f2; border-radius: 24px; color: #356fa8; background: #e9f2fc; font-size: 20px; font-weight: 750; }
+.access-section { margin-top: 40px; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+.section-heading h2 { margin: 7px 0 0; color: #20344f; font-size: 20px; font-weight: 650; letter-spacing: -0.035em; }
+.capability-count { padding: 8px 11px; border: 1px solid #dfe7f0; border-radius: 999px; color: #708199; background: #fff; font-size: 10px; }
+.access-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.access-card { min-height: 124px; padding: 18px; border: 1px solid #e1e8f0; border-radius: 15px; background: #fff; }
+.access-number { color: #4c86c2; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
+.access-card p { margin: 15px 0 0; color: #475a73; font-size: 12px; line-height: 1.55; }
+.decision-note { display: flex; gap: 13px; margin-top: 20px; padding: 18px 20px; border: 1px solid #dce8f1; border-radius: 15px; background: #edf5fc; }
+.decision-icon { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 50%; color: #fff; background: #4d83b9; font-family: Georgia, serif; font-size: 14px; font-weight: 700; }
+.decision-note h2 { margin: 1px 0 5px; color: #294967; font-size: 12px; }
+.decision-note p { margin: 0; color: #5c7187; font-size: 11px; line-height: 1.6; }
+.workspace-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 25px; padding-top: 18px; border-top: 1px solid #e2e9f1; color: #8190a2; font-size: 10px; }
+.switch-role-button { color: #356fa8; }
+
+@media (max-width: 700px) {
+  .workspace-header { min-height: 64px; padding: 0 16px; }
+  .workspace-header-actions { gap: 10px; }
+  .mock-environment { display: none; }
+  .user-chip { font-size: 0; }
+  .user-chip > span { font-size: 9px; }
+  .workspace-main { width: min(100% - 32px, 540px); padding-top: 32px; }
+  .welcome-card { min-height: 180px; padding: 24px; }
+  .welcome-icon { width: 52px; height: 52px; flex-basis: 52px; border-radius: 17px; font-size: 14px; }
+  .access-grid { grid-template-columns: 1fr; }
+  .access-card { min-height: auto; }
+  .section-heading { align-items: flex-start; flex-direction: column; }
+}

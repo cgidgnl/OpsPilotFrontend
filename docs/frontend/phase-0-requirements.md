@@ -18,19 +18,11 @@ At the end of Phase 0, the product, frontend, and backend owners can answer:
 
 Phase 0 covers requirements for the Angular frontend and its contracts with the platform API. It does not specify or implement telemetry ingestion, anomaly detection, incident correlation, AI analysis, policy evaluation, audit persistence, notification delivery, or remediation execution. Those are backend capabilities; the frontend requirements describe how the UI consumes and presents their results.
 
-## Actors and permissions to define
+## Recommended actors and permissions
 
-The supplied design identifies engineers and users of the dashboard, but does not define the final identity or permission model. Confirm the actors below and replace these provisional names with the product's actual roles.
+The frontend proposal is now captured in [Recommended roles and state model](./domain-model.md). It recommends four human personas—Platform admin, Operator, Engineer, Viewer—backed by capability-based permissions, with OIDC and a backend-provided capability profile for production. External AI agents/API clients are separate machine identities, not dashboard login roles. Product/backend/security owners must approve the matrix and scope rules before production integration. The current Angular role picker is a local-only preview using mock profiles.
 
-| Provisional actor | Questions Phase 0 must resolve |
-| --- | --- |
-| Viewer | Can they view all applications and incident evidence? Are any data sources restricted? |
-| Engineer | Can they approve/reject recommendations, or only specific recommendation types/environments? |
-| Platform operator | Which applications, integrations, thresholds, and policies can they configure? |
-| Administrator | Is there a separate admin role? Which user, workspace, or policy controls belong to it? |
-| External AI agent | Which backend/MCP capabilities are exposed? Confirm that browser clients do not receive MCP credentials. |
-
-Produce a permission matrix with at least these actions: view overview, list/view incidents, view evidence, view applications, edit application configuration, view integration status, edit integration configuration, approve, reject, view audit history, and submit feedback. For every action, record allowed roles, scope limitations, and the expected UI behavior when access is denied. Backend authorization remains authoritative.
+The recommended separation keeps `recommendation:decide` as an explicit grant rather than an automatic privilege of administrator/operator roles. Backend authorization remains authoritative.
 
 ## Frontend requirements
 
@@ -107,7 +99,7 @@ The target level is a proposal for sign-off, not a claim that the current scaffo
 
 ## Phase 0 deliverables
 
-1. Approved user/role and permission matrix.
+1. Approved user/role and permission matrix, based on the recommendation in [domain-model.md](./domain-model.md).
 2. Reviewed route map and page-level user stories for Overview, Incidents, Incident Detail, Applications, Integrations, and Settings.
 3. Incident, investigation, evidence, recommendation, action, and integration state glossary.
 4. [Provisional P0 mock API contract](./mock-api/README.md) with representative success, empty, partial, forbidden, validation, conflict, and service-failure payloads, reviewed with backend owners before treating it as authoritative.
@@ -121,13 +113,14 @@ Use this table as a working decision log. Replace `TBD` with a named owner and a
 
 | Decision | Owner | Needed by | Blocks |
 | --- | --- | --- | --- |
-| Identity provider, session model, and final role names | Product/backend/security | Phase 1 | Protected shell/actions |
-| Incident, investigation, recommendation, and action state enums | Product/backend | Phase 1 | Incident UI contract |
-| Application API endpoint and payload contract | Backend | Phase 1 | Real data integration |
-| Live update transport and stale-data expectation | Backend/product | Phase 3 | Incident freshness behavior |
-| Evidence access and redaction rules | Security/backend | Phase 4 | Evidence UI |
-| Approval/action semantics, idempotency, and result retrieval | Backend/product | Phase 4 | Human decision flow |
-| Integration credential handling and editable fields | Backend/security | Phase 5 | Integration configuration |
+| Identity provider/session and capability profile endpoint | Product/backend/security; recommend OIDC with backend-managed session | Phase 1 | Production login and protected API calls |
+| Final role names and role-to-capability mapping | Product/backend/security; see recommended four-persona model | Phase 1 | Production authorization and role presentation |
+| Incident/investigation/recommendation/execution enums | Product/backend; see separate state machines in domain model | Phase 1 | Incident UI contract |
+| Application API endpoint and payload contract | Backend; OpenAPI is a provisional mock contract | Phase 1 | Real data integration |
+| Live update transport and stale-data expectation | Backend/product; polling is simplest initial fallback if push is unavailable | Phase 3 | Incident freshness behavior |
+| Evidence access and redaction rules | Security/backend; viewer sees summaries by default | Phase 4 | Evidence UI |
+| Approval/action semantics, idempotency, reason rules, and result retrieval | Backend/product; approval must not imply execution | Phase 4 | Human decision flow |
+| Integration credential handling and editable fields | Backend/security; secrets are write-only from the browser | Phase 5 | Integration configuration |
 | Chat, notifications, audit, and feedback scope | Product | Phase 6 | Phase 6 prioritization |
 | Accessibility target and review method | Product/design | Phase 1 | UI acceptance approach |
 

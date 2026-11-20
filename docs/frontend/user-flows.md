@@ -2,6 +2,15 @@
 
 These diagrams show proposed browser interactions. Backend operations are shown as API calls; they do not imply that the frontend performs investigation or action execution itself.
 
+## Local mock role sign-in
+
+1. Open `/login` and choose Platform admin, Operator, Engineer, or Viewer.
+2. Continue to `/overview`; the selected mock persona is stored in the current browser tab's `sessionStorage`.
+3. The overview displays the persona's mock capabilities and clearly labels the session as local-only.
+4. Sign out or switch role to clear the mock session and return to `/login`.
+
+The route guard only protects this frontend preview. It is not an authentication or authorization mechanism. Production access must use the identity provider/session and server-issued capabilities described in [the domain model](./domain-model.md).
+
 ## Incident investigation and human decision
 
 ![Incident investigation and human decision flow](./diagrams/incident-review.svg)
