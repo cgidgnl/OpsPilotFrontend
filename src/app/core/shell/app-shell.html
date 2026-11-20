@@ -1,0 +1,57 @@
+<div class="app-shell">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="app-topbar">
+    <a class="app-brand" routerLink="/overview" aria-label="OpsPilot AI overview">
+      <span class="app-brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span>OpsPilot <strong>AI</strong></span>
+    </a>
+
+    <div class="topbar-right">
+      <span class="environment-badge"><span aria-hidden="true"></span> LOCAL MOCK</span>
+      @if (role(); as activeRole) {
+        <span class="active-user"><span class="user-avatar" aria-hidden="true">{{ activeRole.initials }}</span>{{ activeRole.name }}</span>
+      }
+      <button class="shell-sign-out" type="button" (click)="signOut()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <aside class="app-sidebar">
+      <p class="nav-caption">WORKSPACE</p>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        @for (item of navigation(); track item.path) {
+          <a
+            class="nav-item"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.path === '/overview' }"
+            ariaCurrentWhenActive="page"
+          >
+            <span class="nav-item-icon" aria-hidden="true">{{ item.initials }}</span>
+            <span>{{ item.label }}</span>
+            @if (item.path === '/incidents') {
+              <span class="nav-count" aria-label="4 open incidents">4</span>
+            }
+          </a>
+        }
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-mark" aria-hidden="true">i</span>
+        <p>Role preview is local. Platform APIs enforce real access.</p>
+      </div>
+      <p class="sidebar-version">OPSPILOT AI <span>FRONTEND PREVIEW</span></p>
+    </aside>
+
+    <div class="app-main-column">
+      <main id="main-content" class="app-main-content" tabindex="-1">
+        <router-outlet />
+      </main>
+      <footer class="app-footer">
+        <span>Local-first incident operations</span>
+        <span>Human review required for protected actions</span>
+      </footer>
+    </div>
+  </div>
+</div>

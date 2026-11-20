@@ -2,6 +2,12 @@
 
 This roadmap sequences frontend work around the incident investigation workflow. A phase is complete when its gate is met and its user-visible states have been reviewed. Backend/API dependencies are called out because the frontend cannot invent authoritative incident or action behavior.
 
+## Current delivery status
+
+- **Phase 0:** Frontend requirements, mock API contract, and recommended roles/states are documented. Product/backend/security sign-off is still pending; the proposal is not the production contract.
+- **Phase 1:** Implemented as a local mock-first shell with role-aware navigation, route placeholders, and reusable page states. Angular build passes. Manual visual/accessibility review remains part of the cross-phase completion checks.
+- **Next implementation:** Phase 2. Start by extending the mock API contract and fixtures for overview health, applications, and environments, then build those frontend views.
+
 ## Phase 0 — Product and API alignment
 
 **Plan:** Complete the requirements and decisions in [Phase 0 requirements](./phase-0-requirements.md). Confirm user roles, incident lifecycle, severity taxonomy, required evidence, recommendation and approval states, API operations, error conventions, pagination/filter semantics, and live-update transport. Create representative API examples and agree on local/cloud API configuration.
@@ -16,13 +22,17 @@ This roadmap sequences frontend work around the incident investigation workflow.
 
 **Frontend outputs:** Shell, navigation, route skeleton, and initial shared components.
 
+**Status:** Implemented in the Angular app. The shell includes a skip link, role-filtered navigation, mock environment indicator, sign-out, responsive layout, protected placeholders for the main routes, and a shared page-state component. The mock capability guard is for local preview only; backend authorization remains authoritative.
+
 **Gate:** Every main area is navigable, the shell works at narrow widths, and common page states have a consistent treatment.
 
 ## Phase 2 — Overview and application registry
 
 **Plan:** Build platform health and incident summary cards, recent deployment context, application list/detail views, and navigation from an application to related incidents. Show data freshness and integration coverage.
 
-**Dependencies:** Summary, application, environment, and related-incident read APIs.
+**Dependencies:** Summary, application, environment, and related-incident read APIs. The current mock contract only covers the overview incident/source summary and P0 incident flows; add application and environment endpoints/fixtures before wiring these pages.
+
+**Recommended first task:** Extend [the mock API contract](./mock-api/README.md) with application list/detail and environment examples, then implement overview and registry views against those fixtures.
 
 **Gate:** A user can identify an unhealthy application, understand the freshness/coverage of its data, and navigate to an associated incident.
 

@@ -1,0 +1,25 @@
+<section
+  class="page-state"
+  [class]="'page-state page-state--' + state()"
+  [attr.role]="state() === 'error' || state() === 'forbidden' ? 'alert' : 'status'"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <span class="page-state-symbol" aria-hidden="true">
+    @switch (state()) {
+      @case ('loading') { <span class="loading-spinner"></span> }
+      @case ('error') { <span>!</span> }
+      @case ('forbidden') { <span>×</span> }
+      @case ('stale') { <span>↻</span> }
+      @case ('partial') { <span>◐</span> }
+      @case ('planned') { <span>✦</span> }
+      @default { <span>—</span> }
+    }
+  </span>
+  <p class="page-state-label">{{ state() }}</p>
+  <h2>{{ title() }}</h2>
+  <p class="page-state-description">{{ description() }}</p>
+  @if (actionLabel(); as label) {
+    <button class="page-state-action" type="button" (click)="requestAction()">{{ label }}</button>
+  }
+</section>

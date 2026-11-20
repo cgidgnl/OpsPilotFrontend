@@ -1,0 +1,18 @@
+<section class="section-page" aria-labelledby="section-title">
+  <header class="section-page-heading">
+    <p class="section-breadcrumb">WORKSPACE <span aria-hidden="true">/</span> {{ title }}</p>
+    <div class="section-title-row">
+      <div>
+        <h1 id="section-title">{{ title }}</h1>
+        <p>{{ description }}</p>
+      </div>
+      <span class="phase-badge">{{ roadmapPhase }}</span>
+    </div>
+  </header>
+
+  <app-page-state
+    [state]="state"
+    [title]="state === 'forbidden' ? 'This role does not have access' : 'Feature work is planned'"
+    [description]="state === 'forbidden' ? 'Choose a role with the required capability or return to an area available to your role.' : 'The route and shared page layout are ready. Feature content will be added in the phase shown above.'"
+  />
+</section>

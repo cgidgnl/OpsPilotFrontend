@@ -1,0 +1,13 @@
+app-page-state { display: block; }
+.page-state { display: grid; min-height: 240px; justify-items: center; align-content: center; padding: 28px; border: 1px dashed #d5e0eb; border-radius: 15px; background: rgb(255 255 255 / 72%); text-align: center; }
+.page-state-symbol { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #dce7f1; border-radius: 14px; color: var(--status-info); background: #f1f7fd; font-size: 19px; font-weight: 700; }
+.page-state--error .page-state-symbol, .page-state--forbidden .page-state-symbol { border-color: #f0d9d7; color: var(--status-danger); background: var(--status-danger-bg); }
+.page-state--stale .page-state-symbol, .page-state--partial .page-state-symbol { border-color: #f0e2c4; color: var(--status-warning); background: var(--status-warning-bg); }
+.page-state-label { margin: 14px 0 0; color: #7c8ba0; font-size: 8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.page-state h2 { margin: 8px 0 0; color: #263d5a; font-size: 16px; font-weight: 650; letter-spacing: -.025em; }
+.page-state-description { max-width: 540px; margin: 8px 0 0; color: #75849a; font-size: 11px; line-height: 1.6; }
+.page-state-action { margin-top: 16px; padding: 9px 13px; border: 1px solid #cbd9e8; border-radius: 9px; color: #345f8d; background: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
+.page-state-action:hover { background: #f3f8fd; }
+.loading-spinner { width: 19px; height: 19px; border: 2px solid #d4e3f2; border-top-color: #4685c0; border-radius: 50%; animation: page-state-spin 700ms linear infinite; }
+@keyframes page-state-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-spinner { animation-duration: 2s; } }

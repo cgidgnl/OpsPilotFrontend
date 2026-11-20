@@ -15,7 +15,11 @@ This folder contains the proposed frontend scope and implementation plan for Ops
 
 ## Current starting point
 
-The repository has an Angular 22.3 application scaffold with a local mock role-login flow and protected mock overview. The incident, application, and integration product areas remain planned; the local role preview is not production authentication.
+The repository has an Angular 22.3 app with a local mock role-login flow, a responsive role-aware navigation shell, protected route placeholders, and shared page-state UI. The incident, application, and integration product features remain planned; local role preview is not production authentication.
+
+## What to implement next
+
+Follow [Phase 2 in the roadmap](./roadmap.md#phase-2--overview-and-application-registry): extend the mock API with application/environment list and detail fixtures, then build the overview summary and application registry against those contracts. Product/backend sign-off on the Phase 0 proposals remains required before production API integration.
 
 ## Planning assumptions
 
