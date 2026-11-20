@@ -1,0 +1,6 @@
+{
+  "code": "FORBIDDEN",
+  "message": "Your role does not allow this operation.",
+  "traceId": "trace-mock-403-01",
+  "fieldErrors": []
+}

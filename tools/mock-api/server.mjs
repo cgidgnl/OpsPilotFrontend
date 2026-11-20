@@ -1,0 +1,333 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const currentDirectory = dirname(fileURLToPath(import.meta.url));
+const fixturesDirectory = join(currentDirectory, '../../docs/frontend/mock-api/fixtures');
+const allowedOrigins = new Set(['http://localhost:4200', 'http://127.0.0.1:4200']);
+const maxRequestBytes = 64 * 1024;
+
+const fixtureFiles = {
+  dashboard: 'dashboard-summary.json',
+  incidents: 'incident-list.json',
+  incidentDetail: 'incident-detail.json',
+  forbidden: 'error-forbidden.json',
+  validation: 'error-validation.json',
+  conflict: 'error-conflict.json',
+  service: 'error-service.json',
+};
+
+const fixtures = Object.fromEntries(
+  await Promise.all(
+    Object.entries(fixtureFiles).map(async ([name, fileName]) => {
+      const contents = await readFile(join(fixturesDirectory, fileName), 'utf8');
+      return [name, JSON.parse(contents)];
+    }),
+  ),
+);
+
+const decisionsByIncident = new Map();
+const idempotencyRecords = new Map();
+let nextDecisionNumber = 1;
+
+function setCorsHeaders(request, response) {
+  const origin = request.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    response.setHeader('Access-Control-Allow-Origin', origin);
+    response.setHeader('Vary', 'Origin');
+  }
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  response.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Idempotency-Key, X-Mock-Response, X-Mock-Role',
+  );
+  response.setHeader('Cache-Control', 'no-store');
+}
+
+function sendJson(response, status, body) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  response.end(JSON.stringify(body));
+}
+
+function sendError(response, status, code, message, traceId = 'trace-mock-request') {
+  sendJson(response, status, { code, message, traceId, fieldErrors: [] });
+}
+
+function clone(value) {
+  return structuredClone(value);
+}
+
+function fixtureError(name, response, status) {
+  sendJson(response, status, clone(fixtures[name]));
+}
+
+function applyReadMockError(request, response) {
+  const mockResponse = request.headers['x-mock-response'];
+  if (mockResponse === 'forbidden') {
+    fixtureError('forbidden', response, 403);
+    return true;
+  }
+  if (mockResponse === 'service') {
+    fixtureError('service', response, 503);
+    return true;
+  }
+  return false;
+}
+
+function applyDecisionMockError(request, response) {
+  const mockResponse = request.headers['x-mock-response'];
+  if (mockResponse === 'forbidden' || request.headers['x-mock-role'] === 'viewer') {
+    fixtureError('forbidden', response, 403);
+    return true;
+  }
+  if (mockResponse === 'validation') {
+    fixtureError('validation', response, 422);
+    return true;
+  }
+  if (mockResponse === 'conflict') {
+    fixtureError('conflict', response, 409);
+    return true;
+  }
+  if (mockResponse === 'service') {
+    fixtureError('service', response, 503);
+    return true;
+  }
+  return false;
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  let totalBytes = 0;
+
+  for await (const chunk of request) {
+    totalBytes += chunk.length;
+    if (totalBytes > maxRequestBytes) {
+      const error = new Error('Request body is too large.');
+      error.statusCode = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+
+  if (chunks.length === 0) {
+    return {};
+  }
+
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    const error = new Error('Request body must contain valid JSON.');
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
+function parseCursor(cursor) {
+  if (!cursor) {
+    return 0;
+  }
+
+  try {
+    const decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (Number.isInteger(decoded.offset) && decoded.offset >= 0) {
+      return decoded.offset;
+    }
+  } catch {
+    // Return a consistent API error below for malformed cursors.
+  }
+  return null;
+}
+
+function encodeCursor(offset) {
+  return Buffer.from(JSON.stringify({ offset })).toString('base64url');
+}
+
+function listIncidents(url) {
+  const fixture = clone(fixtures.incidents);
+  const params = url.searchParams;
+  const statuses = params.getAll('status');
+  const severities = params.getAll('severity');
+  const applicationId = params.get('applicationId');
+  const environment = params.get('environment');
+  const from = params.get('from');
+  const to = params.get('to');
+  const requestedLimit = Number(params.get('limit') ?? 25);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.max(1, Math.min(100, Math.floor(requestedLimit)))
+    : 25;
+  const offset = parseCursor(params.get('cursor'));
+
+  if (offset === null) {
+    return { error: 'Invalid cursor.' };
+  }
+
+  const filtered = fixture.items.filter((incident) => {
+    const createdAt = Date.parse(incident.createdAt);
+    return (
+      (statuses.length === 0 || statuses.includes(incident.status)) &&
+      (severities.length === 0 || severities.includes(incident.severity)) &&
+      (!applicationId || applicationId === incident.application) &&
+      (!environment || environment === incident.environment) &&
+      (!from || createdAt >= Date.parse(from)) &&
+      (!to || createdAt < Date.parse(to))
+    );
+  });
+
+  const items = filtered.slice(offset, offset + limit);
+  const hasMore = offset + items.length < filtered.length;
+  return {
+    items,
+    page: {
+      limit,
+      hasMore,
+      nextCursor: hasMore ? encodeCursor(offset + items.length) : null,
+    },
+  };
+}
+
+function getIncidentDetail(incidentId) {
+  const detail = clone(fixtures.incidentDetail);
+  if (detail.incidentId !== incidentId) {
+    return null;
+  }
+  detail.events.push(...clone(decisionsByIncident.get(incidentId) ?? []));
+  return detail;
+}
+
+async function submitDecision(request, response, incidentId) {
+  if (applyDecisionMockError(request, response)) {
+    return;
+  }
+
+  const detail = getIncidentDetail(incidentId);
+  if (!detail) {
+    sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
+    return;
+  }
+
+  const idempotencyKey = request.headers['idempotency-key'];
+  if (typeof idempotencyKey !== 'string' || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
+    sendError(response, 400, 'INVALID_IDEMPOTENCY_KEY', 'A valid Idempotency-Key header is required.');
+    return;
+  }
+
+  const body = await readJsonBody(request);
+  if (!['APPROVE', 'REJECT'].includes(body.decision)) {
+    sendError(response, 422, 'VALIDATION_FAILED', 'Decision must be APPROVE or REJECT.');
+    return;
+  }
+
+  const signature = `${body.decision}:${body.reason ?? ''}`;
+  const recordKey = `${incidentId}:${idempotencyKey}`;
+  const previous = idempotencyRecords.get(recordKey);
+  if (previous) {
+    if (previous.signature !== signature) {
+      fixtureError('conflict', response, 409);
+      return;
+    }
+    sendJson(response, 202, clone(previous.receipt));
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const decisionId = `dec-mock-${String(nextDecisionNumber++).padStart(4, '0')}`;
+  const receipt = {
+    decisionId,
+    incidentId,
+    decision: body.decision,
+    status: 'PENDING',
+    submittedAt: now,
+    statusUrl: `/api/v1/incidents/${encodeURIComponent(incidentId)}`,
+  };
+  const event = {
+    eventId: decisionId,
+    type: 'DECISION_SUBMITTED',
+    occurredAt: now,
+    summary: `${body.decision === 'APPROVE' ? 'Approval' : 'Rejection'} submitted; awaiting backend processing.`,
+    actor: 'mock-engineer',
+  };
+
+  const incidentEvents = decisionsByIncident.get(incidentId) ?? [];
+  incidentEvents.push(event);
+  decisionsByIncident.set(incidentId, incidentEvents);
+  idempotencyRecords.set(recordKey, { signature, receipt });
+  sendJson(response, 202, receipt);
+}
+
+async function handleRequest(request, response) {
+  setCorsHeaders(request, response);
+
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+
+  const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+  const pathname = url.pathname;
+
+  if (request.method === 'GET' && pathname === '/api/v1/dashboard/summary') {
+    if (applyReadMockError(request, response)) return;
+    sendJson(response, 200, clone(fixtures.dashboard));
+    return;
+  }
+
+  if (request.method === 'GET' && pathname === '/api/v1/incidents') {
+    if (applyReadMockError(request, response)) return;
+    const result = listIncidents(url);
+    if (result.error) {
+      sendError(response, 400, 'INVALID_CURSOR', result.error);
+      return;
+    }
+    sendJson(response, 200, result);
+    return;
+  }
+
+  const decisionMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)\/decisions$/);
+  if (request.method === 'POST' && decisionMatch) {
+    await submitDecision(request, response, decodeURIComponent(decisionMatch[1]));
+    return;
+  }
+
+  const detailMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)$/);
+  if (request.method === 'GET' && detailMatch) {
+    if (applyReadMockError(request, response)) return;
+    const detail = getIncidentDetail(decodeURIComponent(detailMatch[1]));
+    if (!detail) {
+      sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
+      return;
+    }
+    sendJson(response, 200, detail);
+    return;
+  }
+
+  sendError(response, 404, 'NOT_FOUND', 'Mock API route was not found.');
+}
+
+const configuredPort = Number(process.env.MOCK_API_PORT ?? 4301);
+if (!Number.isInteger(configuredPort) || configuredPort < 1 || configuredPort > 65535) {
+  throw new Error('MOCK_API_PORT must be an integer between 1 and 65535.');
+}
+
+const server = createServer((request, response) => {
+  handleRequest(request, response).catch((error) => {
+    if (response.headersSent) {
+      response.destroy(error);
+      return;
+    }
+    const status = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+    sendError(response, status, status === 500 ? 'MOCK_SERVER_ERROR' : 'INVALID_REQUEST', error.message);
+  });
+});
+
+server.listen(configuredPort, '127.0.0.1', () => {
+  process.stdout.write(`OpsPilot mock API listening at http://127.0.0.1:${configuredPort}\n`);
+});
+
+function stopServer() {
+  server.close(() => process.exit(0));
+}
+
+process.on('SIGINT', stopServer);
+process.on('SIGTERM', stopServer);

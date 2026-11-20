@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-11-20T09:30:00Z",
+  "incidentCounts": {
+    "open": 4,
+    "investigating": 2,
+    "awaitingApproval": 1
+  },
+  "sourceHealth": [
+    {
+      "source": "Azure DevOps",
+      "status": "HEALTHY",
+      "lastUpdatedAt": "2026-11-20T09:29:42Z",
+      "message": null
+    },
+    {
+      "source": "Prometheus",
+      "status": "DEGRADED",
+      "lastUpdatedAt": "2026-11-20T09:12:00Z",
+      "message": "Metrics are delayed; recent values may be incomplete."
+    },
+    {
+      "source": "Loki",
+      "status": "HEALTHY",
+      "lastUpdatedAt": "2026-11-20T09:29:51Z",
+      "message": null
+    }
+  ]
+}

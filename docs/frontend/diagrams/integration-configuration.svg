@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="500" viewBox="0 0 1040 500" role="img" aria-labelledby="title desc">
+  <title id="title">Integration configuration flow</title>
+  <desc id="desc">A user selects an integration, checks its status, edits permitted settings, and submits them. The interface handles validation, permission, save, and service failure responses distinctly.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#52647a"/></marker>
+    <style>.bg{fill:#f5f8fc}.box{fill:#eaf3ff;stroke:#4382d3;stroke-width:2}.api{fill:#ecf8f2;stroke:#3c9a69;stroke-width:2}.out{fill:#fff;stroke:#91a3b8;stroke-width:2}.line{fill:none;stroke:#52647a;stroke-width:3;marker-end:url(#arrow)}.title{font:700 25px Arial,sans-serif;fill:#142847}.label{font:600 17px Arial,sans-serif;fill:#172b4d}.small{font:14px Arial,sans-serif;fill:#52647a}</style>
+  </defs>
+  <rect class="bg" width="1040" height="500" rx="18"/>
+  <text class="title" x="36" y="44">Integration configuration</text>
+  <rect class="box" x="36" y="100" width="170" height="76" rx="12"/><text class="label" x="56" y="132">Select source</text><text class="small" x="56" y="155">in Integrations</text>
+  <path class="line" d="M206 138h34"/>
+  <rect class="box" x="246" y="100" width="205" height="76" rx="12"/><text class="label" x="266" y="132">Review connection</text><text class="small" x="266" y="155">and ingestion status</text>
+  <path class="line" d="M451 138h34"/>
+  <rect class="box" x="491" y="100" width="205" height="76" rx="12"/><text class="label" x="511" y="132">Edit permitted</text><text class="small" x="511" y="155">configuration</text>
+  <path class="line" d="M696 138h34"/>
+  <rect class="box" x="736" y="100" width="180" height="76" rx="12"/><text class="label" x="756" y="132">Validate and</text><text class="small" x="756" y="155">submit to API</text>
+  <path class="line" d="M826 176v48"/>
+  <polygon points="826,224 886,274 826,324 766,274" fill="#fff" stroke="#71839a" stroke-width="2"/><text class="small" text-anchor="middle" x="826" y="270">API</text><text class="small" text-anchor="middle" x="826" y="288">response</text>
+  <path class="line" d="M766 274H670v72"/><text class="small" x="681" y="263">Validation</text>
+  <rect class="out" x="566" y="350" width="210" height="72" rx="12"/><text class="label" x="586" y="380">Show field errors</text><text class="small" x="586" y="403">Keep entered values</text>
+  <path class="line" d="M826 324v84h-20"/><text class="small" x="839" y="348">Unauthorized</text>
+  <rect class="out" x="566" y="430" width="210" height="56" rx="12"/><text class="label" x="586" y="464">Explain permission</text>
+  <path class="line" d="M886 274h100v72"/><text class="small" x="900" y="260">Saved</text>
+  <rect class="api" x="866" y="350" width="150" height="72" rx="12"/><text class="label" x="883" y="380">Show updated</text><text class="small" x="883" y="403">status and check</text>
+  <path class="line" d="M766 294H480v128"/><text class="small" x="590" y="316">Service failure</text>
+  <rect class="out" x="280" y="430" width="220" height="56" rx="12"/><text class="label" x="298" y="464">Preserve input; offer retry</text>
+</svg>

@@ -1,0 +1,8 @@
+{
+  "items": [],
+  "page": {
+    "limit": 25,
+    "hasMore": false,
+    "nextCursor": null
+  }
+}

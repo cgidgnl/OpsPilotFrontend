@@ -1,0 +1,12 @@
+{
+  "code": "VALIDATION_FAILED",
+  "message": "The decision request is incomplete.",
+  "traceId": "trace-mock-422-01",
+  "fieldErrors": [
+    {
+      "field": "reason",
+      "code": "REASON_REQUIRED",
+      "message": "A reason is required for this decision."
+    }
+  ]
+}

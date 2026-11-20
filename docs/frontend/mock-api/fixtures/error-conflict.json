@@ -1,0 +1,6 @@
+{
+  "code": "STATE_CHANGED",
+  "message": "The recommendation state changed. Refresh the incident before deciding.",
+  "traceId": "trace-mock-409-01",
+  "fieldErrors": []
+}

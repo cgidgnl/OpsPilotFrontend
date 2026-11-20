@@ -1,0 +1,6 @@
+{
+  "code": "SERVICE_UNAVAILABLE",
+  "message": "The incident service is temporarily unavailable.",
+  "traceId": "trace-mock-503-01",
+  "fieldErrors": []
+}

@@ -1,0 +1,437 @@
+openapi: 3.1.0
+info:
+  title: OpsPilot AI Frontend P0 Mock API
+  version: 0.1.0-draft
+  description: >-
+    Provisional frontend contract for overview, incident triage, incident detail,
+    and human decision submission. This draft is not a confirmed backend API.
+servers:
+  - url: /api/v1
+    description: Relative API origin; configure the host per deployment.
+tags:
+  - name: Overview
+  - name: Incidents
+paths:
+  /dashboard/summary:
+    get:
+      tags: [Overview]
+      operationId: getDashboardSummary
+      summary: Get the overview data required by the dashboard
+      responses:
+        '200':
+          description: Summary available; source health may be partial.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+              examples:
+                healthyAndDegradedSources:
+                  externalValue: ./fixtures/dashboard-summary.json
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /incidents:
+    get:
+      tags: [Incidents]
+      operationId: listIncidents
+      summary: List incidents for the queue
+      parameters:
+        - name: status
+          in: query
+          description: Repeatable filter; values are provisional.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/IncidentStatus'
+          style: form
+          explode: true
+        - name: severity
+          in: query
+          description: Repeatable filter; values are provisional.
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Severity'
+          style: form
+          explode: true
+        - name: applicationId
+          in: query
+          schema:
+            type: string
+        - name: environment
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Inclusive RFC 3339 timestamp.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Exclusive RFC 3339 timestamp.
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          description: Opaque continuation token returned by the API.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Page of incidents; items may be empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentPage'
+              examples:
+                withResults:
+                  externalValue: ./fixtures/incident-list.json
+                noResults:
+                  externalValue: ./fixtures/incident-list-empty.json
+        '400':
+          description: Invalid cursor or query parameter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /incidents/{incidentId}:
+    parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Incidents]
+      operationId: getIncident
+      summary: Get incident lifecycle, evidence, investigation, and recommendation
+      responses:
+        '200':
+          description: Incident detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetail'
+              examples:
+                investigationReady:
+                  externalValue: ./fixtures/incident-detail.json
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /incidents/{incidentId}/decisions:
+    parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Incidents]
+      operationId: submitIncidentDecision
+      summary: Submit an authorized engineer's approve or reject intent
+      description: >-
+        A 202 response means the request was accepted for processing. It does not
+        mean the action passed policy or was executed. The backend must authorize
+        the actor and remain authoritative for policy and execution.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Proposed duplicate-submit protection; confirm with backend.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+            examples:
+              approve:
+                value:
+                  decision: APPROVE
+                  reason: The evidence supports rollback to the last healthy deployment.
+              reject:
+                value:
+                  decision: REJECT
+                  reason: The proposed rollback needs further investigation.
+      responses:
+        '202':
+          description: Decision request accepted; final status must be refreshed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionReceipt'
+              examples:
+                pending:
+                  externalValue: ./fixtures/decision-accepted.json
+                rejectionRecorded:
+                  externalValue: ./fixtures/decision-rejected-accepted.json
+        '400':
+          description: Invalid request body or idempotency key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Incident/recommendation state changed; refresh before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                stateConflict:
+                  externalValue: ./fixtures/error-conflict.json
+        '422':
+          description: Decision request failed field or domain validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                invalidDecision:
+                  externalValue: ./fixtures/error-validation.json
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  responses:
+    Forbidden:
+      description: Actor is not authorized for this operation/resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          examples:
+            forbidden:
+              externalValue: ./fixtures/error-forbidden.json
+    NotFound:
+      description: Requested resource does not exist or is not visible to the actor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    ServiceUnavailable:
+      description: Service is temporarily unavailable; retry only when safe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          examples:
+            temporaryFailure:
+              externalValue: ./fixtures/error-service.json
+  schemas:
+    Severity:
+      type: string
+      enum: [CRITICAL, HIGH, MEDIUM, LOW]
+    IncidentStatus:
+      type: string
+      description: Provisional values; backend must confirm the state machine.
+      enum: [OPEN, INVESTIGATING, AWAITING_APPROVAL, ACTION_PENDING, RESOLVED, CLOSED]
+    SourceHealth:
+      type: object
+      required: [source, status, lastUpdatedAt]
+      properties:
+        source:
+          type: string
+        status:
+          type: string
+          enum: [HEALTHY, DEGRADED, UNAVAILABLE]
+        lastUpdatedAt:
+          type: string
+          format: date-time
+        message:
+          type: [string, 'null']
+    DashboardSummary:
+      type: object
+      required: [generatedAt, incidentCounts, sourceHealth]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        incidentCounts:
+          type: object
+          required: [open, investigating, awaitingApproval]
+          properties:
+            open: { type: integer, minimum: 0 }
+            investigating: { type: integer, minimum: 0 }
+            awaitingApproval: { type: integer, minimum: 0 }
+        sourceHealth:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceHealth'
+    IncidentSummary:
+      type: object
+      required: [incidentId, title, severity, status, application, environment, createdAt, updatedAt]
+      properties:
+        incidentId: { type: string }
+        title: { type: string }
+        severity:
+          $ref: '#/components/schemas/Severity'
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        application: { type: string }
+        environment: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        investigationStatus:
+          type: [string, 'null']
+          enum: [QUEUED, RUNNING, COMPLETED, FAILED, null]
+    IncidentPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentSummary'
+        page:
+          type: object
+          required: [limit, hasMore]
+          properties:
+            limit: { type: integer }
+            hasMore: { type: boolean }
+            nextCursor: { type: [string, 'null'] }
+    IncidentEvent:
+      type: object
+      required: [eventId, type, occurredAt, summary]
+      properties:
+        eventId: { type: string }
+        type: { type: string }
+        occurredAt: { type: string, format: date-time }
+        summary: { type: string }
+        actor: { type: [string, 'null'] }
+    Evidence:
+      type: object
+      required: [evidenceId, type, source, observedAt, freshness, summary]
+      properties:
+        evidenceId: { type: string }
+        type:
+          type: string
+          enum: [LOGS, METRICS, TRACES, DEPLOYMENT, APPLICATION]
+        source: { type: string }
+        observedAt: { type: string, format: date-time }
+        timeRange:
+          type: [object, 'null']
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+        freshness:
+          type: string
+          enum: [FRESH, STALE, UNAVAILABLE]
+        summary: { type: string }
+    Recommendation:
+      type: object
+      required: [recommendationId, title, rationale, risk, status, approvalRequired]
+      properties:
+        recommendationId: { type: string }
+        title: { type: string }
+        rationale: { type: string }
+        risk:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+        confidence:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+        status:
+          type: string
+          enum: [PROPOSED, AWAITING_APPROVAL, REJECTED, APPROVED, EXECUTING, COMPLETED, FAILED]
+        approvalRequired: { type: boolean }
+        policyChecks:
+          type: array
+          items:
+            type: object
+            required: [name, result]
+            properties:
+              name: { type: string }
+              result: { type: string, enum: [PASS, WARN, BLOCK] }
+              detail: { type: [string, 'null'] }
+    IncidentDetail:
+      allOf:
+        - $ref: '#/components/schemas/IncidentSummary'
+        - type: object
+          required: [events, evidence, investigation, recommendation]
+          properties:
+            events:
+              type: array
+              items:
+                $ref: '#/components/schemas/IncidentEvent'
+            evidence:
+              type: array
+              items:
+                $ref: '#/components/schemas/Evidence'
+            investigation:
+              type: object
+              required: [status, summary, updatedAt]
+              properties:
+                status: { type: string, enum: [QUEUED, RUNNING, COMPLETED, FAILED] }
+                summary: { type: [string, 'null'] }
+                confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
+                updatedAt: { type: string, format: date-time }
+            recommendation:
+              $ref: '#/components/schemas/Recommendation'
+    DecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE, REJECT]
+        reason:
+          type: [string, 'null']
+          description: May be required by policy; the API reports conditional requirements.
+          maxLength: 2000
+    DecisionReceipt:
+      type: object
+      required: [decisionId, incidentId, decision, status, submittedAt, statusUrl]
+      properties:
+        decisionId: { type: string }
+        incidentId: { type: string }
+        decision: { type: string, enum: [APPROVE, REJECT] }
+        status: { type: string, enum: [PENDING] }
+        submittedAt: { type: string, format: date-time }
+        statusUrl: { type: string, format: uri-reference }
+    ApiError:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, code, message]
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }
