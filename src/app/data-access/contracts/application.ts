@@ -6,6 +6,7 @@ export interface ApplicationSummary {
   description: string;
   ownerTeam: string;
   runbookUrl: string;
+  metrics: ApplicationMetricRule[];
   createdAt: string;
   criticality: 'CRITICAL' | 'HIGH' | 'STANDARD';
   healthStatus: ApplicationHealth;
@@ -21,11 +22,20 @@ export interface ApplicationSummary {
   } | null;
 }
 
+export interface ApplicationMetricRule {
+  metricKey: string;
+  operator: '>' | '>=' | '<' | '<=';
+  threshold: number;
+  unit: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+}
+
 export interface ApplicationWriteInput {
   name: string;
   description: string;
   ownerTeam: string;
   runbookUrl: string;
+  metrics: ApplicationMetricRule[];
 }
 
 export interface ApplicationList {

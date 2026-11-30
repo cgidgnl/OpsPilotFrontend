@@ -21,7 +21,7 @@ The final role names and permissions must be agreed with the product and backend
 | Incidents | Find and prioritize incidents | `/incidents` |
 | Incident detail | Understand evidence, investigation, and decisions | `/incidents/:incidentId` |
 | Applications | Browse, register, edit, and remove monitored applications and environments | `/applications` |
-| Application detail | Review health, configuration, and related incidents | `/applications/:applicationId` |
+| Application detail | Review health, metric incident conditions, and related incidents | `/applications/:applicationId` |
 | Integrations | Check deployment, log, metrics, and tracing sources | `/integrations` |
 | Settings | Review thresholds, policies, and user preferences | `/settings` |
 

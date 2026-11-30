@@ -89,7 +89,7 @@ function applyApplicationWriteRole(request, response) {
 }
 
 function validateApplicationInput(body, response) {
-  const allowedFields = new Set(['name', 'description', 'ownerTeam', 'runbookUrl']);
+  const allowedFields = new Set(['name', 'description', 'ownerTeam', 'runbookUrl', 'metrics']);
   const fieldErrors = [];
 
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -120,6 +120,35 @@ function validateApplicationInput(body, response) {
     fieldErrors.push({ field: 'runbookUrl', code: 'INVALID_RUNBOOK_URL', message: 'Enter a valid HTTP or HTTPS runbook URL.' });
   }
 
+  const metrics = body.metrics ?? [];
+  const validOperators = new Set(['>', '>=', '<', '<=']);
+  const validSeverities = new Set(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+  if (!Array.isArray(metrics) || metrics.length > 30) {
+    fieldErrors.push({ field: 'metrics', code: 'INVALID_METRICS', message: 'Provide up to 30 metric conditions.' });
+  } else {
+    metrics.forEach((metric, index) => {
+      if (!metric || typeof metric !== 'object' || Array.isArray(metric)) {
+        fieldErrors.push({ field: `metrics[${index}]`, code: 'INVALID_METRIC', message: 'Metric condition must be an object.' });
+        return;
+      }
+      if (typeof metric.metricKey !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_.-]{0,119}$/.test(metric.metricKey.trim())) {
+        fieldErrors.push({ field: `metrics[${index}].metricKey`, code: 'INVALID_METRIC_KEY', message: 'Use a metric name such as http.server.requests.p95.' });
+      }
+      if (!validOperators.has(metric.operator)) {
+        fieldErrors.push({ field: `metrics[${index}].operator`, code: 'INVALID_OPERATOR', message: 'Choose a supported comparison operator.' });
+      }
+      if (typeof metric.threshold !== 'number' || !Number.isFinite(metric.threshold)) {
+        fieldErrors.push({ field: `metrics[${index}].threshold`, code: 'INVALID_THRESHOLD', message: 'Threshold must be a finite number.' });
+      }
+      if (typeof metric.unit !== 'string' || metric.unit.length > 24) {
+        fieldErrors.push({ field: `metrics[${index}].unit`, code: 'INVALID_UNIT', message: 'Unit must be 24 characters or fewer.' });
+      }
+      if (!validSeverities.has(metric.severity)) {
+        fieldErrors.push({ field: `metrics[${index}].severity`, code: 'INVALID_SEVERITY', message: 'Choose a supported incident severity.' });
+      }
+    });
+  }
+
   if (fieldErrors.length > 0) {
     sendJson(response, 422, {
       code: 'VALIDATION_FAILED',
@@ -135,6 +164,9 @@ function validateApplicationInput(body, response) {
     description: description.trim(),
     ownerTeam: ownerTeam.trim(),
     runbookUrl: runbookUrl.trim(),
+    metrics: metrics.map(({ metricKey, operator, threshold, unit, severity }) => ({
+      metricKey: metricKey.trim(), operator, threshold, unit: unit.trim(), severity,
+    })),
   };
 }
 

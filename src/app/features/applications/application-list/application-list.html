@@ -23,18 +23,19 @@
   }
 
   @if (formOpen()) {
-    <section class="application-editor data-panel" aria-labelledby="application-editor-title">
-      <div class="data-panel-heading">
-        <div>
-          <p class="panel-eyebrow">APPLICATION CONFIGURATION</p>
-          <h2 id="application-editor-title">{{ editing() ? 'Edit application' : 'Register application' }}</h2>
-        </div>
-        @if (!editing()) {
-          <span class="panel-count">The application ID is generated automatically.</span>
-        }
-      </div>
+    <div class="drawer-layer">
+      <button class="drawer-backdrop" type="button" aria-label="Close application form" (click)="closeForm()"></button>
+      <aside class="application-drawer" role="dialog" aria-modal="true" aria-labelledby="application-editor-title">
+        <header class="drawer-heading">
+          <div>
+            <p class="panel-eyebrow">APPLICATION CONFIGURATION</p>
+            <h2 id="application-editor-title">{{ editing() ? 'Edit application' : 'Register application' }}</h2>
+            @if (!editing()) { <p>The application ID is generated automatically.</p> }
+          </div>
+          <button class="drawer-close" type="button" aria-label="Close" [disabled]="submitting()" (click)="closeForm()">×</button>
+        </header>
 
-      <form class="application-form" (submit)="saveApplication($event)">
+      <form class="application-form drawer-form" (submit)="saveApplication($event)">
         <label>
           <span>Application name</span>
           <input type="text" autocomplete="off" placeholder="loans-service" [formField]="applicationForm.name" />
@@ -42,6 +43,7 @@
             <small class="field-error">{{ applicationForm.name().errors()[0]?.message }}</small>
           }
         </label>
+
         <label>
           <span>Description</span>
           <textarea rows="3" [formField]="applicationForm.description"></textarea>
@@ -64,6 +66,52 @@
           }
         </label>
 
+        <section class="metric-rule-section" aria-labelledby="metric-rules-title">
+          <div class="metric-rule-heading">
+            <div>
+              <h3 id="metric-rules-title">Incident metric conditions</h3>
+              <p>These rules describe when incoming telemetry should raise an application incident.</p>
+            </div>
+            <button class="secondary-action" type="button" (click)="addMetricRule()">Add condition</button>
+          </div>
+          @if (applicationModel().metrics.length === 0) {
+            <p class="metric-rules-empty">No metric conditions configured.</p>
+          }
+          @for (metric of applicationModel().metrics; track $index; let index = $index) {
+            <fieldset class="metric-rule-card">
+              <legend>Condition {{ index + 1 }}</legend>
+              <label>
+                <span>Metric key</span>
+                <input type="text" placeholder="http.server.requests.p95" [value]="metric.metricKey" (input)="updateMetricRule(index, 'metricKey', $event)" />
+              </label>
+              <label>
+                <span>Operator</span>
+                <select [value]="metric.operator" (change)="updateMetricRule(index, 'operator', $event)">
+                  <option value=">">Greater than (&gt;)</option>
+                  <option value=">=">At least (&gt;=)</option>
+                  <option value="<">Less than (&lt;)</option>
+                  <option value="<=">At most (&lt;=)</option>
+                </select>
+              </label>
+              <label>
+                <span>Threshold</span>
+                <input type="number" step="any" [value]="metric.threshold" (input)="updateMetricRule(index, 'threshold', $event)" />
+              </label>
+              <label>
+                <span>Unit</span>
+                <input type="text" placeholder="ms, %, count" [value]="metric.unit" (input)="updateMetricRule(index, 'unit', $event)" />
+              </label>
+              <label>
+                <span>Incident severity</span>
+                <select [value]="metric.severity" (change)="updateMetricRule(index, 'severity', $event)">
+                  <option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option>
+                </select>
+              </label>
+              <button class="table-action table-action--danger metric-remove" type="button" (click)="removeMetricRule(index)">Remove condition</button>
+            </fieldset>
+          }
+        </section>
+
         @if (formError()) {
           <p class="action-error form-error" role="alert">{{ formError() }}</p>
         }
@@ -74,7 +122,8 @@
           </button>
         </div>
       </form>
-    </section>
+      </aside>
+    </div>
   }
 
   <section class="filter-panel" aria-label="Filter applications">

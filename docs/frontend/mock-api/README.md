@@ -91,8 +91,17 @@ The form and POST request contain editable metadata only; there is no ID field:
   "name": "loans-service",
   "description": "Loan origination API",
   "ownerTeam": "lending",
-  "runbookUrl": "https://wiki.example.com/runbooks/loans"
+  "runbookUrl": "https://wiki.example.com/runbooks/loans",
+  "metrics": [
+    {
+      "metricKey": "http.server.requests.p95",
+      "operator": ">",
+      "threshold": 800,
+      "unit": "ms",
+      "severity": "HIGH"
+    }
+  ]
 }
 ```
 
-The mock API returns the same metadata with a generated UUID `id`, generated `createdAt`, and POC defaults for health and environments. Editing preserves `id` and `createdAt`; deleting removes the record from the current mock server process.
+Each metric condition defines a metric key, comparison operator, threshold, unit, and incident severity. The mock API stores this configuration with the application. Its fixtures illustrate how the platform can use these conditions when telemetry breaches a threshold; the local mock does not ingest telemetry or generate incidents from live measurements. The mock API returns the metadata with a generated UUID `id`, generated `createdAt`, and POC defaults for health and environments. Editing preserves `id` and `createdAt`; deleting removes the record from the current mock server process.

@@ -3,7 +3,7 @@ import { DatePipe, DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ApplicationHealth, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
+import { ApplicationHealth, ApplicationMetricRule, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
 import { PlatformApi } from '../../../data-access/platform-api';
 import { MockSessionService } from '../../../core/auth/mock-session.service';
 import { PageStateComponent } from '../../../shared/page-state/page-state';
@@ -13,6 +13,7 @@ import { PageStateComponent } from '../../../shared/page-state/page-state';
   imports: [DatePipe, FormField, PageStateComponent, RouterLink],
   templateUrl: './application-list.html',
   styleUrl: './application-list.css',
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class ApplicationListPage {
   private readonly api = inject(PlatformApi);
@@ -41,6 +42,7 @@ export class ApplicationListPage {
     description: '',
     ownerTeam: '',
     runbookUrl: '',
+    metrics: [],
   });
   protected readonly applicationForm = form(this.applicationModel, (schema) => {
     required(schema.name, { message: 'Application name is required.' });
@@ -92,7 +94,7 @@ export class ApplicationListPage {
     this.editing.set(null);
     this.formError.set('');
     this.saveNotice.set('');
-    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '' });
+    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '', metrics: [] });
     this.formOpen.set(true);
   }
 
@@ -105,6 +107,7 @@ export class ApplicationListPage {
       description: application.description,
       ownerTeam: application.ownerTeam,
       runbookUrl: application.runbookUrl,
+      metrics: application.metrics.map((metric) => ({ ...metric })),
     });
     this.formOpen.set(true);
   }
@@ -113,6 +116,34 @@ export class ApplicationListPage {
     if (!this.submitting()) {
       this.formOpen.set(false);
     }
+  }
+
+  protected onEscape(event: Event): void {
+    if (this.formOpen() && !this.submitting()) {
+      event.preventDefault();
+      this.closeForm();
+    }
+  }
+
+  protected addMetricRule(): void {
+    this.applicationModel.update((model) => ({
+      ...model,
+      metrics: [...model.metrics, { metricKey: '', operator: '>', threshold: 0, unit: '', severity: 'HIGH' }],
+    }));
+  }
+
+  protected removeMetricRule(index: number): void {
+    this.applicationModel.update((model) => ({ ...model, metrics: model.metrics.filter((_, itemIndex) => itemIndex !== index) }));
+  }
+
+  protected updateMetricRule(index: number, key: keyof ApplicationMetricRule, event: Event): void {
+    const target = event.target as HTMLInputElement | HTMLSelectElement;
+    this.applicationModel.update((model) => ({
+      ...model,
+      metrics: model.metrics.map((metric, itemIndex) => itemIndex === index
+        ? { ...metric, [key]: key === 'threshold' ? (target as HTMLInputElement).valueAsNumber : target.value }
+        : metric),
+    }));
   }
 
   protected saveApplication(event: SubmitEvent): void {

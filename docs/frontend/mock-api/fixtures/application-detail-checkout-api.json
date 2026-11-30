@@ -7,7 +7,10 @@
   "createdAt": "2026-11-10T10:15:00.000000Z",
   "criticality": "CRITICAL",
   "healthStatus": "DEGRADED",
-  "environmentIds": ["production", "staging"],
+  "environmentIds": [
+    "production",
+    "staging"
+  ],
   "openIncidentCount": 2,
   "lastTelemetryAt": "2026-11-20T09:29:42Z",
   "latestDeployment": {
@@ -39,6 +42,22 @@
       "status": "AWAITING_APPROVAL",
       "environment": "production",
       "updatedAt": "2026-11-20T09:27:40Z"
+    }
+  ],
+  "metrics": [
+    {
+      "metricKey": "http.server.requests.p95",
+      "operator": ">",
+      "threshold": 800,
+      "unit": "ms",
+      "severity": "HIGH"
+    },
+    {
+      "metricKey": "http.server.error.rate",
+      "operator": ">=",
+      "threshold": 5,
+      "unit": "%",
+      "severity": "CRITICAL"
     }
   ]
 }

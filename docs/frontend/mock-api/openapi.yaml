@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OpsPilot AI Frontend Mock API
-  version: 0.3.0-draft
+  version: 0.4.0-draft
   description: >-
     Provisional frontend POC contract for overview, applications, environments,
     incident triage, incident detail, and human decision submission. This draft
@@ -83,6 +83,12 @@ paths:
                   description: Loan origination API
                   ownerTeam: lending
                   runbookUrl: https://wiki.example.com/runbooks/loans
+                  metrics:
+                    - metricKey: http.server.requests.p95
+                      operator: '>'
+                      threshold: 800
+                      unit: ms
+                      severity: HIGH
       responses:
         '201':
           description: Application registered with a generated UUID and timestamp.
@@ -488,13 +494,19 @@ components:
         deployedAt: { type: string, format: date-time }
     ApplicationSummary:
       type: object
-      required: [id, name, description, ownerTeam, runbookUrl, createdAt, criticality, healthStatus, environmentIds, openIncidentCount, lastTelemetryAt]
+      required: [id, name, description, ownerTeam, runbookUrl, metrics, createdAt, criticality, healthStatus, environmentIds, openIncidentCount, lastTelemetryAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         description: { type: string }
         ownerTeam: { type: string }
         runbookUrl: { type: string, format: uri }
+        metrics:
+          type: array
+          description: Incident conditions evaluated when matching telemetry is received.
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/ApplicationMetricRule'
         createdAt: { type: string, format: date-time }
         criticality: { type: string, enum: [CRITICAL, HIGH, STANDARD] }
         healthStatus:
@@ -520,7 +532,7 @@ components:
     ApplicationWriteInput:
       type: object
       additionalProperties: false
-      required: [name, description, ownerTeam, runbookUrl]
+      required: [name, description, ownerTeam, runbookUrl, metrics]
       properties:
         name:
           type: string
@@ -529,6 +541,21 @@ components:
         description: { type: string, minLength: 1, maxLength: 1000 }
         ownerTeam: { type: string, minLength: 1, maxLength: 120 }
         runbookUrl: { type: string, format: uri }
+        metrics:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/ApplicationMetricRule'
+    ApplicationMetricRule:
+      type: object
+      additionalProperties: false
+      required: [metricKey, operator, threshold, unit, severity]
+      properties:
+        metricKey: { type: string, minLength: 1, maxLength: 120, example: http.server.requests.p95 }
+        operator: { type: string, enum: ['>', '>=', '<', '<='] }
+        threshold: { type: number }
+        unit: { type: string, maxLength: 24, example: ms }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
     ApplicationList:
       type: object
       required: [generatedAt, items]
