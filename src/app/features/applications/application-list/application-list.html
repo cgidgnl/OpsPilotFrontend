@@ -1,0 +1,98 @@
+<section class="section-page applications-page" aria-labelledby="applications-title">
+  <header class="section-page-heading">
+    <p class="section-breadcrumb">WORKSPACE <span aria-hidden="true">/</span> INVENTORY</p>
+    <div class="section-title-row">
+      <div>
+        <h1 id="applications-title">Applications</h1>
+        <p>Review monitored service health, environments, and recent changes.</p>
+      </div>
+      <span class="phase-badge">PHASE 2 · MOCK DATA</span>
+    </div>
+  </header>
+
+  <section class="filter-panel" aria-label="Filter applications">
+    <label class="filter-search">
+      <span>Search applications</span>
+      <input type="search" autocomplete="off" placeholder="Name, ID, or team" [value]="search()" (input)="updateSearch($event)" />
+    </label>
+    <label>
+      <span>Health</span>
+      <select [value]="healthFilter()" (change)="updateHealth($event)">
+        <option value="ALL">All health states</option>
+        <option value="HEALTHY">Healthy</option>
+        <option value="DEGRADED">Degraded</option>
+        <option value="UNAVAILABLE">Unavailable</option>
+      </select>
+    </label>
+    <label>
+      <span>Environment</span>
+      <select [value]="environmentFilter()" (change)="updateEnvironment($event)">
+        <option value="ALL">All environments</option>
+        @if (environments.hasValue()) {
+          @for (environment of environments.value().items; track environment.environmentId) {
+            <option [value]="environment.environmentId">{{ environment.name }}</option>
+          }
+        }
+      </select>
+    </label>
+  </section>
+
+  @if (environments.error()) {
+    <div class="inline-error" role="status">Environment choices could not be loaded. Application data is still available.</div>
+  }
+
+  @if (applications.isLoading()) {
+    <app-page-state state="loading" title="Loading applications" description="Reading the local application registry." />
+  } @else if (applications.error()) {
+    <app-page-state
+      state="error"
+      title="Application data is unavailable"
+      description="Start the local mock API with npm run mock:api, then retry."
+      actionLabel="Retry"
+      (action)="applications.reload()"
+    />
+  } @else if (applications.hasValue()) {
+    @if (filteredApplications().length === 0) {
+      <app-page-state
+        state="empty"
+        title="No applications match"
+        description="Change or clear the search and filters to see applications."
+      />
+    } @else {
+      <div class="registry-summary">
+        <span>{{ filteredApplications().length }} applications</span>
+        <span>Snapshot updated {{ applications.value().generatedAt | date: 'medium' }}</span>
+      </div>
+      <div class="table-scroll registry-table-scroll">
+        <table class="ops-table application-table">
+          <thead>
+            <tr>
+              <th scope="col">Application</th>
+              <th scope="col">Health</th>
+              <th scope="col">Criticality</th>
+              <th scope="col">Environments</th>
+              <th scope="col">Open incidents</th>
+              <th scope="col">Last telemetry</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (application of filteredApplications(); track application.applicationId) {
+              <tr>
+                <td>
+                  <a class="application-name-link" [routerLink]="[application.applicationId]">{{ application.name }}</a>
+                  <span class="table-secondary">{{ application.applicationId }} · {{ application.ownerTeam }}</span>
+                </td>
+                <td><span [class]="'status-pill status-pill--' + application.healthStatus.toLowerCase()">{{ application.healthStatus }}</span></td>
+                <td>{{ application.criticality }}</td>
+                <td>{{ application.environmentIds.length }}</td>
+                <td>{{ application.openIncidentCount }}</td>
+                <td><time [attr.datetime]="application.lastTelemetryAt">{{ application.lastTelemetryAt | date: 'short' }}</time></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="data-footnote">Health and incident values are sample data for the local POC.</p>
+    }
+  }
+</section>

@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  title: OpsPilot AI Frontend P0 Mock API
-  version: 0.1.0-draft
+  title: OpsPilot AI Frontend Mock API
+  version: 0.2.0-draft
   description: >-
-    Provisional frontend contract for overview, incident triage, incident detail,
-    and human decision submission. This draft is not a confirmed backend API.
+    Provisional frontend POC contract for overview, applications, environments,
+    incident triage, incident detail, and human decision submission. This draft
+    is not a confirmed backend API.
 servers:
   - url: /api/v1
     description: Relative API origin; configure the host per deployment.
 tags:
   - name: Overview
+  - name: Applications
+  - name: Environments
   - name: Incidents
 paths:
   /dashboard/summary:
@@ -27,6 +30,84 @@ paths:
               examples:
                 healthyAndDegradedSources:
                   externalValue: ./fixtures/dashboard-summary.json
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /applications:
+    get:
+      tags: [Applications]
+      operationId: listApplications
+      summary: List monitored applications
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ApplicationHealth'
+        - name: environment
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Application summaries for the local POC.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationList'
+              examples:
+                sampleApplications:
+                  externalValue: ./fixtures/applications.json
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /applications/{applicationId}:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Applications]
+      operationId: getApplication
+      summary: Get application health, environments, and related incidents
+      responses:
+        '200':
+          description: Application detail for the local POC.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDetail'
+              examples:
+                checkoutApplication:
+                  externalValue: ./fixtures/application-detail-checkout-api.json
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /environments:
+    get:
+      tags: [Environments]
+      operationId: listEnvironments
+      summary: List deployment environments
+      responses:
+        '200':
+          description: Environment choices and application coverage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvironmentList'
+              examples:
+                sampleEnvironments:
+                  externalValue: ./fixtures/environments.json
         '403':
           $ref: '#/components/responses/Forbidden'
         '503':
@@ -281,7 +362,7 @@ components:
           type: [string, 'null']
     DashboardSummary:
       type: object
-      required: [generatedAt, incidentCounts, sourceHealth]
+      required: [generatedAt, incidentCounts, applicationCounts, sourceHealth, recentDeployments]
       properties:
         generatedAt:
           type: string
@@ -293,10 +374,118 @@ components:
             open: { type: integer, minimum: 0 }
             investigating: { type: integer, minimum: 0 }
             awaitingApproval: { type: integer, minimum: 0 }
+        applicationCounts:
+          type: object
+          required: [healthy, degraded, unavailable]
+          properties:
+            healthy: { type: integer, minimum: 0 }
+            degraded: { type: integer, minimum: 0 }
+            unavailable: { type: integer, minimum: 0 }
         sourceHealth:
           type: array
           items:
             $ref: '#/components/schemas/SourceHealth'
+        recentDeployments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeploymentSummary'
+    ApplicationHealth:
+      type: string
+      enum: [HEALTHY, DEGRADED, UNAVAILABLE]
+    DeploymentSummary:
+      type: object
+      required: [deploymentId, applicationId, applicationName, environment, version, status, deployedAt]
+      properties:
+        deploymentId: { type: string }
+        applicationId: { type: string }
+        applicationName: { type: string }
+        environment: { type: string }
+        version: { type: string }
+        status: { type: string, enum: [SUCCEEDED, FAILED, RUNNING] }
+        deployedAt: { type: string, format: date-time }
+    ApplicationSummary:
+      type: object
+      required: [applicationId, name, description, ownerTeam, criticality, healthStatus, environmentIds, openIncidentCount, lastTelemetryAt]
+      properties:
+        applicationId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        ownerTeam: { type: string }
+        criticality: { type: string, enum: [CRITICAL, HIGH, STANDARD] }
+        healthStatus:
+          $ref: '#/components/schemas/ApplicationHealth'
+        environmentIds:
+          type: array
+          items: { type: string }
+        openIncidentCount: { type: integer, minimum: 0 }
+        lastTelemetryAt: { type: string, format: date-time }
+        latestDeployment:
+          anyOf:
+            - type: object
+              required: [deploymentId, version, environment, status, deployedAt]
+              properties:
+                deploymentId: { type: string }
+                version: { type: string }
+                environment: { type: string }
+                status: { type: string, enum: [SUCCEEDED, FAILED, RUNNING] }
+                deployedAt: { type: string, format: date-time }
+            - type: 'null'
+    ApplicationList:
+      type: object
+      required: [generatedAt, items]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationSummary'
+    Environment:
+      type: object
+      required: [environmentId, name, description, applicationCount, status]
+      properties:
+        environmentId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        applicationCount: { type: integer, minimum: 0 }
+        status: { type: string, enum: [ACTIVE, DEGRADED] }
+    EnvironmentList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Environment'
+    ApplicationDetail:
+      allOf:
+        - $ref: '#/components/schemas/ApplicationSummary'
+        - type: object
+          required: [environments, relatedIncidents]
+          properties:
+            environments:
+              type: array
+              items:
+                type: object
+                required: [environmentId, name, description, status]
+                properties:
+                  environmentId: { type: string }
+                  name: { type: string }
+                  description: { type: string }
+                  status: { type: string, enum: [ACTIVE, DEGRADED] }
+            relatedIncidents:
+              type: array
+              items:
+                type: object
+                required: [incidentId, title, severity, status, environment, updatedAt]
+                properties:
+                  incidentId: { type: string }
+                  title: { type: string }
+                  severity:
+                    $ref: '#/components/schemas/Severity'
+                  status:
+                    $ref: '#/components/schemas/IncidentStatus'
+                  environment: { type: string }
+                  updatedAt: { type: string, format: date-time }
     IncidentSummary:
       type: object
       required: [incidentId, title, severity, status, application, environment, createdAt, updatedAt]

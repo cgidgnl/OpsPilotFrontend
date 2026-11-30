@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Phase 0 removes the product and integration ambiguity that would otherwise force the frontend to invent incident states, permissions, evidence semantics, and API behavior. It produces a reviewed specification for the browser experience. It does not implement screens, APIs, backend processing, or product features.
+Phase 0 records a recommended product and integration model so the frontend can build a coherent proof of concept without waiting for platform services. For the POC, documented roles, states, and mock API payloads are provisional defaults. Product, backend, and security approval is required before connecting to live APIs, real identity, protected evidence, or consequential actions.
 
 ## Desired outcome
 
@@ -26,7 +26,7 @@ The recommended separation keeps `recommendation:decide` as an explicit grant ra
 
 ## Frontend requirements
 
-Priorities: **P0** is required before feature development; **P1** is required before the phase that uses it; **P2** is a later enhancement unless product owners elevate it.
+Priorities: **P0** defines the mock-backed MVP; **P1** is required before the phase that uses it; **P2** is a later enhancement unless product owners elevate it. Use the documented recommendations and fixtures for POC acceptance; owner approval in the criteria below is a production integration follow-up.
 
 | ID | Priority | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Priorities: **P0** is required before feature development; **P1** is required be
 
 ## Required domain definitions
 
-Product and backend owners must publish or approve a glossary and structured state definitions for:
+For the POC, use the recommended glossary and fixture states as mock data. Product and backend owners must publish or approve the production glossary and state definitions before live integration:
 
 - Incident identity, summary, severity, status, timestamps, affected application/environment, and assignment if applicable.
 - Incident lifecycle and valid transitions, including whether users can change status directly.
@@ -55,7 +55,7 @@ Product and backend owners must publish or approve a glossary and structured sta
 - Integration health and data coverage; define the difference between disconnected, degraded, delayed, unsupported, and healthy if applicable.
 - Audit event actor, operation, timestamp, result, and relationship to an incident/recommendation.
 
-Use backend enum values or a documented mapping. The UI must not infer these states from summary text.
+Use backend enum values or a documented mapping for production. The mock UI uses explicit fixture values and does not infer states from summary text.
 
 ## API and data contract requirements
 
@@ -84,6 +84,7 @@ Before feature development, agree on:
 - Keyboard interaction and focus handling for navigation, filters, dialogs, evidence expansion, and confirmation flows.
 - How async state changes are announced to assistive technology, including action results and refreshed incident state.
 - Content rules for timestamps/time zones, long log entries, empty states, stale data, partial evidence, and sensitive values.
+- **Readable type scale:** use a 16px default text size, 14px minimum for body/supporting copy, and 12px minimum for labels/metadata. Dense tables may use 13px only after review; essential text must not fall below 12px. Preserve browser zoom and avoid fixed heights that clip enlarged text.
 - The product's accessibility target (proposed: WCAG 2.2 AA) and how conformance will be checked during implementation.
 
 The target level is a proposal for sign-off, not a claim that the current scaffold or future app has been audited.
@@ -99,19 +100,21 @@ The target level is a proposal for sign-off, not a claim that the current scaffo
 
 ## Phase 0 deliverables
 
-1. Approved user/role and permission matrix, based on the recommendation in [domain-model.md](./domain-model.md).
-2. Reviewed route map and page-level user stories for Overview, Incidents, Incident Detail, Applications, Integrations, and Settings.
+1. Recommended user/role and permission matrix for the POC, based on [domain-model.md](./domain-model.md).
+2. Proposed route map and page-level user stories for Overview, Incidents, Incident Detail, Applications, Integrations, and Settings.
 3. Incident, investigation, evidence, recommendation, action, and integration state glossary.
 4. [Provisional P0 mock API contract](./mock-api/README.md) with representative success, empty, partial, forbidden, validation, conflict, and service-failure payloads, reviewed with backend owners before treating it as authoritative.
 5. Interaction notes or low-fidelity wireframes for the incident investigation/decision path and configuration path.
 6. UI state inventory and accessibility/security requirements.
 7. Decision log containing unresolved questions, accountable owner, due phase, and whether the question blocks implementation.
 
-## Open decisions to track
+## Production decisions to track
 
-Use this table as a working decision log. Replace `TBD` with a named owner and a target date before Phase 0 is considered complete.
+The open items below are production integration follow-ups. They do not block the mock-first POC or the frontend MVP when the agreed fixtures are used. Keep each item assigned to a named owner and target date before replacing mocks with platform services.
 
-| Decision | Owner | Needed by | Blocks |
+Use this table as a working production decision log. Assign named owners and target dates before replacing local mocks with platform services.
+
+| Decision | Owner | Needed by (production) | Blocks (production) |
 | --- | --- | --- | --- |
 | Identity provider/session and capability profile endpoint | Product/backend/security; recommend OIDC with backend-managed session | Phase 1 | Production login and protected API calls |
 | Final role names and role-to-capability mapping | Product/backend/security; see recommended four-persona model | Phase 1 | Production authorization and role presentation |
@@ -124,9 +127,13 @@ Use this table as a working decision log. Replace `TBD` with a named owner and a
 | Chat, notifications, audit, and feedback scope | Product | Phase 6 | Phase 6 prioritization |
 | Accessibility target and review method | Product/design | Phase 1 | UI acceptance approach |
 
-## Phase 0 exit criteria
+## POC readiness
 
-Phase 0 is complete when all of the following are true:
+The frontend POC can proceed using the recommended role/state model and local mock API. Review the behavior against fixtures and record product feedback as it becomes available. No external sign-off is required to build or demo the mock-backed frontend.
+
+## Production integration gate
+
+Before connecting the frontend to production services, complete the following:
 
 - P0 requirements are reviewed by product, frontend, and backend owners.
 - The core incident investigation and human decision flow is agreed and its role restrictions are explicit.
@@ -135,4 +142,4 @@ Phase 0 is complete when all of the following are true:
 - Local/cloud API configuration and browser security boundaries are agreed.
 - UX, accessibility, and evidence privacy expectations are recorded.
 - Every remaining question has an owner, target phase, and explicit blocking status.
-- Phase 1 shell work can proceed without guessing product navigation, global permissions, or common UI state behavior.
+- Product, backend, and security owners approve the live API, identity, authorization, evidence, and action contracts.

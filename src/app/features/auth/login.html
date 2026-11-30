@@ -31,7 +31,20 @@
   <section class="role-panel" aria-labelledby="role-heading">
     <div class="panel-topline">
       <span class="panel-label">LOCAL ROLE PREVIEW</span>
-      <span class="preview-badge"><span></span> DEMO MODE</span>
+      <div class="login-tools">
+        <span class="preview-badge"><span></span> DEMO MODE</span>
+        <button
+          class="theme-toggle"
+          type="button"
+          [attr.aria-label]="theme.switchLabel()"
+          [attr.title]="theme.switchLabel()"
+          [attr.aria-pressed]="theme.isDark()"
+          (click)="toggleTheme()"
+        >
+          <span aria-hidden="true">{{ theme.isDark() ? '☀' : '☾' }}</span>
+          <span class="theme-toggle-label">{{ theme.isDark() ? 'Light' : 'Dark' }}</span>
+        </button>
+      </div>
     </div>
 
     <div class="panel-heading">
@@ -65,7 +78,7 @@
 
     <div class="form-footer">
       <button
-        class="continue-button"
+        class="continue-button font-sans text-base"
         type="button"
         [disabled]="!selectedRole()"
         (click)="continueAsSelectedRole()"

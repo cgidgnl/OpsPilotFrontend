@@ -8,9 +8,23 @@
     </a>
 
     <div class="topbar-right">
+      <button
+        class="theme-toggle"
+        type="button"
+        [attr.aria-label]="theme.switchLabel()"
+        [attr.title]="theme.switchLabel()"
+        [attr.aria-pressed]="theme.isDark()"
+        (click)="toggleTheme()"
+      >
+        <span aria-hidden="true">{{ theme.isDark() ? '☀' : '☾' }}</span>
+        <span class="theme-toggle-label">{{ theme.isDark() ? 'Light' : 'Dark' }}</span>
+      </button>
       <span class="environment-badge"><span aria-hidden="true"></span> LOCAL MOCK</span>
       @if (role(); as activeRole) {
-        <span class="active-user"><span class="user-avatar" aria-hidden="true">{{ activeRole.initials }}</span>{{ activeRole.name }}</span>
+        <span class="active-user" [attr.aria-label]="'Signed in as ' + activeRole.name">
+          <span class="user-avatar" aria-hidden="true">{{ activeRole.initials }}</span>
+          <span class="active-user-name">{{ activeRole.name }}</span>
+        </span>
       }
       <button class="shell-sign-out" type="button" (click)="signOut()">Sign out</button>
     </div>

@@ -1,11 +1,18 @@
+@import 'tailwindcss';
 @import './styles/login.css';
 @import './styles/mock-overview.css';
 @import './styles/app-shell.css';
 @import './styles/page-state.css';
+@import './styles/phase-two.css';
+@import './styles/theme.css';
 
 :root {
   color-scheme: light;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-size-caption: 0.75rem;
+  --font-size-supporting: 0.875rem;
+  --font-size-base: 1rem;
   --color-canvas: #f4f7fb;
   --color-surface: #ffffff;
   --color-ink: #172943;
@@ -24,6 +31,7 @@
   --radius-large: 16px;
   --shadow-card: 0 8px 24px rgb(25 48 78 / 7%);
   font-family: var(--font-sans);
+  font-size: var(--font-size-base);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -34,7 +42,27 @@
   color: var(--color-ink);
 }
 
-* { box-sizing: border-box; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #0b1220;
+  --color-surface: #121d2d;
+  --color-ink: #e7eef8;
+  --color-muted: #a2b1c5;
+  --color-border: #2b3b51;
+  --color-primary: #7db8ef;
+  --color-primary-strong: #b3d8fa;
+  --status-success: #66c9a5;
+  --status-warning: #e5bd6e;
+  --status-danger: #e59088;
+  --status-info: #83b9e8;
+  --status-warning-bg: #302919;
+  --status-danger-bg: #351f24;
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 22%);
+}
+
+* {
+  box-sizing: border-box;
+}
 
 html,
 body {
@@ -43,8 +71,12 @@ body {
   margin: 0;
 }
 
-body { min-height: 100vh; }
-button { font: inherit; }
+body {
+  min-height: 100vh;
+}
+button {
+  font: inherit;
+}
 
 button:focus-visible,
 a:focus-visible {
@@ -56,4 +88,69 @@ app-login-page,
 app-mock-overview-page {
   display: block;
   min-height: 100vh;
+}
+
+/* Readability baseline: 16px body, 14px supporting text, 12px metadata. */
+.app-brand {
+  font-size: 1.125rem;
+}
+.environment-badge,
+.nav-caption,
+.nav-item-icon,
+.nav-count,
+.sidebar-note p,
+.sidebar-version,
+.sidebar-version span,
+.app-footer,
+.section-breadcrumb,
+.phase-badge,
+.overview-welcome .welcome-kicker,
+.overview-capabilities .eyebrow,
+.capability-count,
+.access-number,
+.preview-footnote,
+.page-state-label,
+.page-state-action,
+.signal-card-top,
+.signal-card-foot,
+.brand-footnote,
+.preview-badge,
+.preview-steps li > span,
+.role-check,
+.demo-disclaimer {
+  font-size: var(--font-size-caption);
+}
+
+.nav-item,
+.active-user,
+.shell-sign-out,
+.sidebar-note p,
+.app-footer,
+.section-title-row p,
+.overview-title-row > div > p:last-child,
+.overview-welcome p:last-child,
+.capability-card p,
+.page-state-description,
+.panel-heading > p:last-child,
+.preview-steps small,
+.role-description,
+.capability-item,
+.demo-disclaimer {
+  font-size: var(--font-size-supporting);
+}
+
+.role-name {
+  font-size: 1rem;
+}
+.page-state h2 {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .environment-badge {
+    display: none;
+  }
+  .active-user-name {
+    display: none;
+  }
 }

@@ -4,17 +4,20 @@ This roadmap sequences frontend work around the incident investigation workflow.
 
 ## Current delivery status
 
-- **Phase 0:** Frontend requirements, mock API contract, and recommended roles/states are documented. Product/backend/security sign-off is still pending; the proposal is not the production contract.
-- **Phase 1:** Implemented as a local mock-first shell with role-aware navigation, route placeholders, and reusable page states. Angular build passes. Manual visual/accessibility review remains part of the cross-phase completion checks.
-- **Next implementation:** Phase 2. Start by extending the mock API contract and fixtures for overview health, applications, and environments, then build those frontend views.
+- **Phase 0:** POC requirements, mock API contract, and recommended roles/states are documented. These are accepted working assumptions for mock-backed development; production sign-off is only required before live API/auth/action integration.
+- **Phase 1:** Implemented as a local mock-first shell with role-aware navigation, route placeholders, reusable page states, a larger type scale (16px base, 14px supporting, 12px metadata), Tailwind CSS v4, and light/dark themes. The theme follows the operating system until the user selects a mode, then persists that choice. Angular build passes. Manual visual/accessibility review remains part of the cross-phase completion checks.
+- **Phase 2:** Implemented for the mock POC. The mock API serves summary, application list/detail, environment, and incident data. The overview shows health metrics, source freshness, recent deployments, and incidents; the application registry supports search/health/environment filters and detail navigation. Angular build passes.
+- **Next implementation:** Phase 3. Build the incident queue and lifecycle view against the existing mock incident endpoints, including status/severity filters, pagination, URL-persisted filters, and an incident event timeline. Keep the local mock API as the data source.
 
 ## Phase 0 — Product and API alignment
 
-**Plan:** Complete the requirements and decisions in [Phase 0 requirements](./phase-0-requirements.md). Confirm user roles, incident lifecycle, severity taxonomy, required evidence, recommendation and approval states, API operations, error conventions, pagination/filter semantics, and live-update transport. Create representative API examples and agree on local/cloud API configuration.
+**Plan:** Define the recommended roles, incident lifecycle, severity taxonomy, evidence presentation, recommendation/approval states, mock API operations, error conventions, pagination/filter semantics, and representative payloads. Treat them as working assumptions for the POC; confirm production contracts in the production integration gate.
 
-**Frontend outputs:** Approved page-level requirements, route map, interaction notes, permission matrix, typed contract proposal, [P0 mock API contract and fixtures](./mock-api/README.md), UI state inventory, and a list of unresolved decisions with owners.
+**Frontend outputs:** POC page-level requirements, proposed route map and permission matrix, typed mock contract, [mock API fixtures](./mock-api/README.md), UI state inventory, and a production follow-up decision log.
 
-**Gate:** Product and backend owners sign off on the required user flows and API/permission contracts. The frontend can represent normal, empty, partial, stale, forbidden, pending, and failed responses without guessing domain behavior. No unresolved decision blocks Phase 1 shell work.
+**POC gate:** Build and review normal, empty, partial, stale, forbidden, pending, and failed states from the documented fixtures. Product/backend/security sign-off is not required for the mock POC.
+
+**Production gate:** Confirm live identity, permissions, API schemas, evidence handling, and action semantics with product/backend/security owners before replacing mock services.
 
 ## Phase 1 — App shell and design foundation
 
@@ -30,11 +33,11 @@ This roadmap sequences frontend work around the incident investigation workflow.
 
 **Plan:** Build platform health and incident summary cards, recent deployment context, application list/detail views, and navigation from an application to related incidents. Show data freshness and integration coverage.
 
-**Dependencies:** Summary, application, environment, and related-incident read APIs. The current mock contract only covers the overview incident/source summary and P0 incident flows; add application and environment endpoints/fixtures before wiring these pages.
-
-**Recommended first task:** Extend [the mock API contract](./mock-api/README.md) with application list/detail and environment examples, then implement overview and registry views against those fixtures.
+**Dependencies:** The POC uses local mock summary, application, environment, and related-incident endpoints. Production API confirmation is deferred to the production integration gate.
 
 **Gate:** A user can identify an unhealthy application, understand the freshness/coverage of its data, and navigate to an associated incident.
+
+**Status:** Implemented for the local POC. The overview and application registry use typed Angular HTTP resources backed by the local mock API. Application and environment data remain sample fixtures, not live telemetry.
 
 ## Phase 3 — Incident queue and lifecycle
 

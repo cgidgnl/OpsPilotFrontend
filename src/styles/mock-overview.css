@@ -1,4 +1,4 @@
-app-mock-overview-page { display: block; min-height: 100vh; background: #f4f7fb; }
+app-mock-overview-page { display: block; min-height: 100vh; background: var(--color-canvas); }
 .workspace-shell { min-height: 100vh; }
 .workspace-header { display: flex; min-height: 76px; align-items: center; justify-content: space-between; padding: 0 clamp(20px, 5vw, 72px); border-bottom: 1px solid #e5ebf2; background: #fff; }
 .workspace-brand { display: inline-flex; align-items: center; gap: 10px; color: #142944; font-size: 17px; font-weight: 700; letter-spacing: -0.04em; text-decoration: none; }

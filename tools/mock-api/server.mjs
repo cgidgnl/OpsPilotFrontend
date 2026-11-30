@@ -10,6 +10,8 @@ const maxRequestBytes = 64 * 1024;
 
 const fixtureFiles = {
   dashboard: 'dashboard-summary.json',
+  applications: 'applications.json',
+  environments: 'environments.json',
   incidents: 'incident-list.json',
   incidentDetail: 'incident-detail.json',
   forbidden: 'error-forbidden.json',
@@ -187,6 +189,43 @@ function listIncidents(url) {
   };
 }
 
+function listApplications(url) {
+  const fixture = clone(fixtures.applications);
+  const status = url.searchParams.get('status');
+  const environmentId = url.searchParams.get('environment');
+  const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+
+  fixture.items = fixture.items.filter((application) =>
+    (!status || application.healthStatus === status) &&
+    (!environmentId || application.environmentIds.includes(environmentId)) &&
+    (!search || `${application.name} ${application.applicationId} ${application.ownerTeam}`.toLowerCase().includes(search)),
+  );
+  return fixture;
+}
+
+function getApplicationDetail(applicationId) {
+  const application = fixtures.applications.items.find((item) => item.applicationId === applicationId);
+  if (!application) {
+    return null;
+  }
+
+  const environments = fixtures.environments.items
+    .filter((environment) => environment.applicationIds?.includes(applicationId) ?? application.environmentIds.includes(environment.environmentId))
+    .map(({ environmentId, name, description, status }) => ({ environmentId, name, description, status }));
+  const relatedIncidents = fixtures.incidents.items
+    .filter((incident) => incident.application === applicationId)
+    .map(({ incidentId, title, severity, status, environment, updatedAt }) => ({
+      incidentId,
+      title,
+      severity,
+      status,
+      environment,
+      updatedAt,
+    }));
+
+  return { ...clone(application), environments, relatedIncidents };
+}
+
 function getIncidentDetail(incidentId, mockRole = 'engineer') {
   const detail = clone(fixtures.incidentDetail);
   if (detail.incidentId !== incidentId) {
@@ -279,6 +318,30 @@ async function handleRequest(request, response) {
   if (request.method === 'GET' && pathname === '/api/v1/dashboard/summary') {
     if (applyReadMockError(request, response)) return;
     sendJson(response, 200, clone(fixtures.dashboard));
+    return;
+  }
+
+  if (request.method === 'GET' && pathname === '/api/v1/applications') {
+    if (applyReadMockError(request, response)) return;
+    sendJson(response, 200, listApplications(url));
+    return;
+  }
+
+  if (request.method === 'GET' && pathname === '/api/v1/environments') {
+    if (applyReadMockError(request, response)) return;
+    sendJson(response, 200, clone(fixtures.environments));
+    return;
+  }
+
+  const applicationMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)$/);
+  if (request.method === 'GET' && applicationMatch) {
+    if (applyReadMockError(request, response)) return;
+    const application = getApplicationDetail(decodeURIComponent(applicationMatch[1]));
+    if (!application) {
+      sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+      return;
+    }
+    sendJson(response, 200, application);
     return;
   }
 

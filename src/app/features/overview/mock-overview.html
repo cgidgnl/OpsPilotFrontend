@@ -1,49 +1,148 @@
-@if (role(); as activeRole) {
-  <section class="overview-page" aria-labelledby="overview-title">
-    <header class="overview-heading">
-      <p class="section-breadcrumb">WORKSPACE <span aria-hidden="true">/</span> OVERVIEW</p>
-      <div class="overview-title-row">
-        <div>
-          <h1 id="overview-title">Good to see you, {{ activeRole.name }}.</h1>
-          <p>Review this local preview of your OpsPilot workspace access.</p>
-        </div>
-        <span class="phase-badge">PHASE 1</span>
-      </div>
-    </header>
-
-    <section class="overview-welcome" aria-labelledby="role-access-title">
-      <div class="overview-role-avatar" aria-hidden="true">{{ activeRole.initials }}</div>
+<section class="overview-page phase-two-overview" aria-labelledby="overview-title">
+  <header class="overview-heading">
+    <p class="section-breadcrumb">WORKSPACE <span aria-hidden="true">/</span> OVERVIEW</p>
+    <div class="overview-title-row">
       <div>
-        <p class="welcome-kicker">CURRENT ROLE</p>
-        <h2 id="role-access-title">{{ activeRole.name }}</h2>
-        <p>{{ activeRole.accessSummary }}</p>
+        <h1 id="overview-title">Good to see you, {{ role()?.name ?? 'Operator' }}.</h1>
+        <p>Platform health, incident activity, and recent deployment context.</p>
       </div>
-    </section>
+      <span class="phase-badge">PHASE 2 · MOCK DATA</span>
+    </div>
+  </header>
 
-    <section class="overview-capabilities" aria-labelledby="capabilities-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">ACCESS PREVIEW</p>
-          <h2 id="capabilities-title">Capabilities in this mock profile</h2>
-        </div>
-        <span class="capability-count">{{ activeRole.permissionKeys.length }} permission keys</span>
-      </div>
-      <div class="capability-cards">
-        @for (capability of activeRole.capabilities; track capability; let index = $index) {
-          <article class="capability-card">
-            <span class="access-number">0{{ index + 1 }}</span>
-            <p>{{ capability }}</p>
-          </article>
-        }
-      </div>
-    </section>
-
+  @if (summary.isLoading()) {
+    <app-page-state state="loading" title="Loading platform health" description="Reading the latest mock dashboard snapshot." />
+  } @else if (summary.error()) {
     <app-page-state
-      [state]="plannedState"
-      title="Operational overview is next"
-      description="Phase 2 adds live application health, incident summaries, deployment context, and data freshness from the mock API."
+      state="error"
+      title="Dashboard data is unavailable"
+      description="Start the local mock API with npm run mock:api, then retry."
+      actionLabel="Retry"
+      (action)="summary.reload()"
     />
+  } @else if (summary.hasValue()) {
+    @let snapshot = summary.value();
+    <div class="dashboard-meta">
+      <span class="snapshot-indicator"><span aria-hidden="true"></span> Mock snapshot</span>
+      <span>Updated {{ snapshot.generatedAt | date: 'medium' }}</span>
+    </div>
 
-    <p class="preview-footnote">This role preview is stored in this browser tab. The platform backend must provide production identity and enforce permissions.</p>
+    <section class="metric-grid" aria-label="Platform summary">
+      <article class="metric-card metric-card--critical">
+        <span class="metric-label">Open incidents</span>
+        <strong>{{ snapshot.incidentCounts.open }}</strong>
+        <span class="metric-note">Across monitored applications</span>
+      </article>
+      <article class="metric-card metric-card--warning">
+        <span class="metric-label">Awaiting approval</span>
+        <strong>{{ snapshot.incidentCounts.awaitingApproval }}</strong>
+        <span class="metric-note">Human decision required</span>
+      </article>
+      <article class="metric-card metric-card--degraded">
+        <span class="metric-label">Degraded applications</span>
+        <strong>{{ snapshot.applicationCounts.degraded }}</strong>
+        <span class="metric-note">{{ snapshot.applicationCounts.healthy }} healthy · {{ snapshot.applicationCounts.unavailable }} unavailable</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Investigations active</span>
+        <strong>{{ snapshot.incidentCounts.investigating }}</strong>
+        <span class="metric-note">Being reviewed by engineers</span>
+      </article>
+    </section>
+
+    <div class="overview-panels">
+      <section class="data-panel source-panel" aria-labelledby="sources-title">
+        <div class="data-panel-heading">
+          <div><p class="panel-eyebrow">INGESTION</p><h2 id="sources-title">Source health</h2></div>
+          <span class="panel-count">{{ snapshot.sourceHealth.length }} sources</span>
+        </div>
+        <ul class="source-list">
+          @for (source of snapshot.sourceHealth; track source.source) {
+            <li>
+              <div class="source-copy"><strong>{{ source.source }}</strong><span>{{ source.message ?? 'Data is arriving normally.' }}</span></div>
+              <div class="source-status">
+                <span [class]="'status-pill status-pill--' + source.status.toLowerCase()">{{ source.status }}</span>
+                <time [attr.datetime]="source.lastUpdatedAt">{{ source.lastUpdatedAt | date: 'shortTime' }}</time>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="data-panel deployment-panel" aria-labelledby="deployments-title">
+        <div class="data-panel-heading">
+          <div><p class="panel-eyebrow">CHANGE ACTIVITY</p><h2 id="deployments-title">Recent deployments</h2></div>
+          <span class="panel-count">{{ snapshot.recentDeployments.length }} recent</span>
+        </div>
+        <ul class="deployment-list">
+          @for (deployment of snapshot.recentDeployments; track deployment.deploymentId) {
+            <li>
+              <span class="deployment-mark" aria-hidden="true">↗</span>
+              <div class="deployment-copy">
+                <a [routerLink]="['/applications', deployment.applicationId]">{{ deployment.applicationName }}</a>
+                <span>{{ deployment.version }} · {{ deployment.environment }}</span>
+              </div>
+              <time [attr.datetime]="deployment.deployedAt">{{ deployment.deployedAt | date: 'shortTime' }}</time>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+
+  <section class="data-panel recent-incident-panel" aria-labelledby="recent-incidents-title">
+    <div class="data-panel-heading">
+      <div><p class="panel-eyebrow">TRIAGE</p><h2 id="recent-incidents-title">Recent incidents</h2></div>
+      <a class="text-link" routerLink="/incidents">View incident queue <span aria-hidden="true">→</span></a>
+    </div>
+    @if (incidents.isLoading()) {
+      <p class="inline-state">Loading recent incidents…</p>
+    } @else if (incidents.error()) {
+      <div class="inline-error" role="alert">Incident data could not be loaded. <button type="button" (click)="incidents.reload()">Retry</button></div>
+    } @else if (incidents.hasValue()) {
+      @if (incidents.value().items.length === 0) {
+        <p class="inline-state">No incidents match this snapshot.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="ops-table">
+            <thead><tr><th scope="col">Incident</th><th scope="col">Application</th><th scope="col">Severity</th><th scope="col">State</th><th scope="col">Updated</th></tr></thead>
+            <tbody>
+              @for (incident of incidents.value().items; track incident.incidentId) {
+                <tr>
+                  <td><a [routerLink]="['/incidents', incident.incidentId]">{{ incident.title }}</a><span class="table-secondary">{{ incident.incidentId }}</span></td>
+                  <td>{{ incident.application }}<span class="table-secondary">{{ incident.environment }}</span></td>
+                  <td><span [class]="'severity-pill severity-pill--' + incident.severity.toLowerCase()">{{ incident.severity }}</span></td>
+                  <td>{{ incident.status.replaceAll('_', ' ') }}</td>
+                  <td><time [attr.datetime]="incident.updatedAt">{{ incident.updatedAt | date: 'short' }}</time></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
   </section>
-}
+
+  <section class="data-panel overview-applications-panel" aria-labelledby="overview-applications-title">
+    <div class="data-panel-heading">
+      <div><p class="panel-eyebrow">SERVICE INVENTORY</p><h2 id="overview-applications-title">Applications to watch</h2></div>
+      <a class="text-link" routerLink="/applications">Application registry <span aria-hidden="true">→</span></a>
+    </div>
+    @if (applications.isLoading()) {
+      <p class="inline-state">Loading application health…</p>
+    } @else if (applications.error()) {
+      <div class="inline-error" role="alert">Application data is unavailable. <button type="button" (click)="applications.reload()">Retry</button></div>
+    } @else if (applications.hasValue()) {
+      <ul class="watch-list">
+        @for (application of applications.value().items; track application.applicationId) {
+          <li>
+            <a [routerLink]="['/applications', application.applicationId]">{{ application.name }}</a>
+            <span class="watch-team">{{ application.ownerTeam }}</span>
+            <span [class]="'status-pill status-pill--' + application.healthStatus.toLowerCase()">{{ application.healthStatus }}</span>
+            <span class="watch-incidents">{{ application.openIncidentCount }} open incidents</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</section>

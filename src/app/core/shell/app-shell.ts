@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MockRoleProfile } from '../auth/mock-roles';
 import { MockSessionService } from '../auth/mock-session.service';
+import { ThemeService } from '../theme/theme.service';
 
 const navigationItems = [
   { label: 'Overview', path: '/overview', capability: 'overview:read', initials: 'OV' },
@@ -28,6 +29,7 @@ function canSeeNavigationItem(role: MockRoleProfile | null, capability: string):
 export class AppShell {
   private readonly session = inject(MockSessionService);
   private readonly router = inject(Router);
+  protected readonly theme = inject(ThemeService);
   protected readonly role = computed(() => this.session.currentRole());
   protected readonly navigation = computed(() =>
     navigationItems.filter((item) => canSeeNavigationItem(this.role(), item.capability)),
@@ -36,5 +38,9 @@ export class AppShell {
   protected signOut(): void {
     this.session.signOut();
     void this.router.navigateByUrl('/login');
+  }
+
+  protected toggleTheme(): void {
+    this.theme.toggle();
   }
 }

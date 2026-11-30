@@ -1,0 +1,88 @@
+<section class="section-page application-detail-page" aria-labelledby="application-detail-title">
+  @if (application.isLoading()) {
+    <app-page-state state="loading" title="Loading application" description="Reading application health and environment details." />
+  } @else if (application.error()) {
+    <app-page-state
+      state="error"
+      title="Application details are unavailable"
+      description="The local mock API could not return this application. Retry or return to the registry."
+      actionLabel="Retry"
+      (action)="application.reload()"
+    />
+    <a class="back-link" routerLink="/applications">← Back to applications</a>
+  } @else if (application.hasValue()) {
+    @let app = application.value();
+    <header class="section-page-heading">
+      <p class="section-breadcrumb"><a routerLink="/applications">APPLICATIONS</a> <span aria-hidden="true">/</span> {{ app.applicationId }}</p>
+      <div class="section-title-row">
+        <div>
+          <h1 id="application-detail-title">{{ app.name }}</h1>
+          <p>{{ app.description }}</p>
+        </div>
+        <span [class]="'status-pill status-pill--' + app.healthStatus.toLowerCase()">{{ app.healthStatus }}</span>
+      </div>
+    </header>
+
+    <div class="application-facts" aria-label="Application summary">
+      <div><span>Owner team</span><strong>{{ app.ownerTeam }}</strong></div>
+      <div><span>Criticality</span><strong>{{ app.criticality }}</strong></div>
+      <div><span>Open incidents</span><strong>{{ app.openIncidentCount }}</strong></div>
+      <div><span>Last telemetry</span><strong><time [attr.datetime]="app.lastTelemetryAt">{{ app.lastTelemetryAt | date: 'medium' }}</time></strong></div>
+    </div>
+
+    <div class="detail-grid">
+      <section class="data-panel" aria-labelledby="application-environments-title">
+        <div class="data-panel-heading">
+          <div><p class="panel-eyebrow">DEPLOYMENT SCOPE</p><h2 id="application-environments-title">Environments</h2></div>
+          <span class="panel-count">{{ app.environments.length }}</span>
+        </div>
+        <ul class="detail-environment-list">
+          @for (environment of app.environments; track environment.environmentId) {
+            <li>
+              <div><strong>{{ environment.name }}</strong><span>{{ environment.description }}</span></div>
+              <span [class]="'status-pill status-pill--' + environment.status.toLowerCase()">{{ environment.status }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="data-panel" aria-labelledby="latest-deployment-title">
+        <div class="data-panel-heading">
+          <div><p class="panel-eyebrow">CHANGE ACTIVITY</p><h2 id="latest-deployment-title">Latest deployment</h2></div>
+        </div>
+        @if (app.latestDeployment; as deployment) {
+          <div class="latest-deployment">
+            <strong>{{ deployment.version }}</strong>
+            <span>{{ deployment.environment }} · {{ deployment.status }}</span>
+            <time [attr.datetime]="deployment.deployedAt">{{ deployment.deployedAt | date: 'medium' }}</time>
+          </div>
+        } @else {
+          <p class="inline-state">No deployment data is available.</p>
+        }
+      </section>
+    </div>
+
+    <section class="data-panel related-incidents-panel" aria-labelledby="related-incidents-title">
+      <div class="data-panel-heading">
+        <div><p class="panel-eyebrow">OPERATIONAL CONTEXT</p><h2 id="related-incidents-title">Related incidents</h2></div>
+        <span class="panel-count">{{ app.relatedIncidents.length }}</span>
+      </div>
+      @if (app.relatedIncidents.length === 0) {
+        <p class="inline-state">No related incidents in this mock snapshot.</p>
+      } @else {
+        <ul class="related-incident-list">
+          @for (incident of app.relatedIncidents; track incident.incidentId) {
+            <li>
+              <a [routerLink]="['/incidents', incident.incidentId]">{{ incident.title }}</a>
+              <span class="related-incident-meta">{{ incident.incidentId }} · {{ incident.environment }}</span>
+              <span [class]="'severity-pill severity-pill--' + incident.severity.toLowerCase()">{{ incident.severity }}</span>
+              <time [attr.datetime]="incident.updatedAt">{{ incident.updatedAt | date: 'short' }}</time>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <p class="data-footnote">Application information is sample data for the local POC; the platform API remains authoritative in production.</p>
+  }
+</section>

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MOCK_ROLE_PROFILES, MockRoleId } from '../../core/auth/mock-roles';
 import { MockSessionService } from '../../core/auth/mock-session.service';
+import { ThemeService } from '../../core/theme/theme.service';
 
 @Component({
   imports: [RouterLink],
@@ -13,6 +14,7 @@ export class LoginPage {
   protected readonly selectedRole = signal<MockRoleId | null>(null);
   private readonly router = inject(Router);
   private readonly session = inject(MockSessionService);
+  protected readonly theme = inject(ThemeService);
 
   protected continueAsSelectedRole(): void {
     const roleId = this.selectedRole();
@@ -22,5 +24,9 @@ export class LoginPage {
 
     this.session.signInAs(roleId);
     void this.router.navigateByUrl('/overview');
+  }
+
+  protected toggleTheme(): void {
+    this.theme.toggle();
   }
 }

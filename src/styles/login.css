@@ -1,7 +1,7 @@
 app-login-page {
   display: block;
   min-height: 100vh;
-  background: #f3f6fb;
+  background: var(--color-canvas);
 }
 
 .login-shell {

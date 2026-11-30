@@ -42,13 +42,14 @@ export const routes: Routes = [
       {
         path: 'applications',
         canActivate: [mockCapabilityGuard],
-        loadComponent: () => import('./shared/feature-placeholder/feature-placeholder').then((module) => module.FeaturePlaceholderPage),
-        data: {
-          requiredCapability: 'applications:read',
-          title: 'Applications',
-          description: 'Browse monitored applications, environments, health, and related incidents.',
-          roadmapPhase: 'Phase 2',
-        },
+        loadComponent: () => import('./features/applications/application-list/application-list').then((module) => module.ApplicationListPage),
+        data: { requiredCapability: 'applications:read' },
+      },
+      {
+        path: 'applications/:applicationId',
+        canActivate: [mockCapabilityGuard],
+        loadComponent: () => import('./features/applications/application-detail/application-detail').then((module) => module.ApplicationDetailPage),
+        data: { requiredCapability: 'applications:read' },
       },
       {
         path: 'integrations',

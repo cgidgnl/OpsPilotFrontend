@@ -1,0 +1,42 @@
+{
+  "applicationId": "checkout-api",
+  "name": "Checkout API",
+  "description": "Processes cart checkout, payment authorization, and order creation.",
+  "ownerTeam": "Commerce Platform",
+  "criticality": "CRITICAL",
+  "healthStatus": "DEGRADED",
+  "environmentIds": ["production", "staging"],
+  "openIncidentCount": 2,
+  "lastTelemetryAt": "2026-11-20T09:29:42Z",
+  "latestDeployment": {
+    "deploymentId": "dep-checkout-218",
+    "version": "v2.18.0",
+    "environment": "production",
+    "status": "SUCCEEDED",
+    "deployedAt": "2026-11-20T09:02:00Z"
+  },
+  "environments": [
+    {
+      "environmentId": "production",
+      "name": "Production",
+      "description": "Customer-facing workloads.",
+      "status": "DEGRADED"
+    },
+    {
+      "environmentId": "staging",
+      "name": "Staging",
+      "description": "Pre-release validation workloads.",
+      "status": "ACTIVE"
+    }
+  ],
+  "relatedIncidents": [
+    {
+      "incidentId": "inc-2026-1042",
+      "title": "Elevated checkout latency after deployment",
+      "severity": "HIGH",
+      "status": "AWAITING_APPROVAL",
+      "environment": "production",
+      "updatedAt": "2026-11-20T09:27:40Z"
+    }
+  ]
+}

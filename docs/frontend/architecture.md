@@ -50,3 +50,26 @@ For incident updates, first agree on polling, server-sent events, or WebSockets 
 - Give evidence source, time range, and last-updated time a consistent presentation.
 - Treat destructive or consequential actions as explicit, permission-aware flows with pending, success, failure, and audit-visible outcomes.
 - Avoid showing a recommendation as an executed action; distinguish suggestion, approval, execution, and result states.
+
+## Typography and component-library recommendation
+
+### Readability baseline
+
+Use a 16px default type size, 14px minimum for body/supporting copy, and 12px minimum for metadata and labels. Dense table cells may use 13px only when a review shows it remains readable. Do not use text below 12px for essential information. Preserve browser zoom and let layouts grow when users enlarge text.
+
+### Framework choices
+
+These serve different purposes:
+
+| Option | Best fit | Trade-off |
+| --- | --- | --- |
+| Angular Material + CDK | Angular-native controls, menus, dialogs, forms, tables, accessibility patterns, and themeable typography/density | Material has a recognizable visual language; advanced operational grids may need composition or custom work. |
+| Tailwind CSS | Utility classes for rapidly composing custom layouts and responsive styling | It is a styling utility framework, not a complete dashboard component library; it will not supply incident tables, menus, or accessible dialogs by itself. |
+
+**Decision:** Use Tailwind CSS v4 for utility styling, with the existing application CSS tokens as the source of truth for typography, color, and status. Keep feature-specific styles where they describe reusable visual patterns; use Tailwind utilities for straightforward layout, spacing, responsive behavior, and type. Tailwind does not provide dashboard controls, so build accessible interaction patterns with native elements or evaluate a component library separately if a future feature needs one.
+
+Tailwind uses its v4 PostCSS integration in `.postcssrc.json` and is imported in `src/styles.css`. Do not add a v3 `tailwind.config.js` or `@tailwind` directives. See the [official Tailwind Angular installation guide](https://tailwindcss.com/docs/installation/framework-guides/angular).
+
+### Appearance preference
+
+The app supports light and dark themes. On first visit, follow the operating system preference; after the user toggles the theme, persist that explicit choice in browser storage. Put the selected theme on the document root so global tokens and feature styles share the same mode. Keep semantic foreground, surface, border, focus, and status colors in the global theme tokens, and preserve the same content hierarchy and accessible focus treatment in both modes.

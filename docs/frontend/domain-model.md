@@ -157,6 +157,6 @@ Every evidence item should include source, observed time, and time range where r
 
 The local role picker should expose exactly four human personas: **Platform admin**, **Operator**, **Engineer**, and **Viewer**. The mock Engineer profile includes `recommendation:decide` so the approval UX can be previewed. This is a fixture-only grant, not a production default. The UI must show a visible “Mock session” indicator and a logout control.
 
-## Phase 0 sign-off
+## Production sign-off
 
-This proposal resolves frontend assumptions for planning. Product/backend/security owners still need to approve the role/capability mapping, exact enum values/transitions, reason requirements, evidence redaction, authentication/session API, and environment scoping before the mock contract is treated as a platform contract.
+This recommendation and the mock role/state data are sufficient for the local POC. Product/backend/security owners still need to approve the role/capability mapping, exact enum values/transitions, reason requirements, evidence redaction, authentication/session API, and environment scoping before the mock contract is treated as a production platform contract.

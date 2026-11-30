@@ -2,27 +2,29 @@
 
 ## Status and purpose
 
-This is a **provisional frontend mock contract**, created to make Phase 0 concrete and let frontend work begin against stable examples. It is not a confirmed platform API and must not be used to infer backend behavior. Role and state proposals are documented in the [recommended domain model](../domain-model.md). Review endpoint names, state values, permissions, and response semantics with product/backend/security owners before integration.
+This is a **local POC mock contract** for building and demoing the Angular MVP with representative data. It is not a confirmed platform API and must not be used to infer backend behavior. Role and state proposals are documented in the [recommended domain model](../domain-model.md). Product/backend/security review is needed before production integration, not for local mock development.
 
-The contract covers only the P0 browser flow:
+The contract covers the mock-backed POC flows:
 
-1. Read the overview summary.
-2. Filter and page through the incident queue.
-3. Open an incident and review lifecycle, evidence, investigation, and recommendation.
-4. Submit a human approve/reject decision and show that it is pending until the backend confirms the outcome.
+1. Read the overview summary, source health, deployments, and incident snapshot.
+2. Browse, search, and filter applications and environments.
+3. Open an application and view its environment and related incident context.
+4. Filter and page through the incident queue.
+5. Open an incident and review lifecycle, evidence, investigation, and recommendation.
+6. Preview a human approve/reject submission and show it pending; the mock never executes an action.
 
-Applications, integrations/configuration, chat, notifications, and feedback remain out of this first mock contract.
+Integrations/configuration, chat, notifications, and feedback remain outside the current POC contract.
 
 ## Files
 
-- [`openapi.yaml`](./openapi.yaml) — OpenAPI 3.1 proposal for the P0 endpoints.
+- [`openapi.yaml`](./openapi.yaml) — OpenAPI 3.1 proposal for the local POC endpoints.
 - [`fixtures/`](./fixtures/) — JSON examples used by the OpenAPI examples.
 - [`../../../tools/mock-api/server.mjs`](../../../tools/mock-api/server.mjs) — local Node mock server serving these fixtures.
 
 ## Proposed behavior
 
-- API origin is supplied by environment configuration; no credentials are included in the contract or fixtures.
-- Authentication is session/token context established outside the request body. The backend authorizes every read and mutation.
+- The Angular POC currently targets `http://127.0.0.1:4301/api/v1`; replace this development constant with deployment configuration before production.
+- The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
 - List pagination uses an opaque cursor. The client returns the next cursor unchanged and does not construct it.
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.
 - Incident, investigation, recommendation-decision, and action-execution states are separate; see the [recommended domain model](../domain-model.md).
@@ -36,6 +38,9 @@ Applications, integrations/configuration, chat, notifications, and feedback rema
 | UI state | Fixture or response |
 | --- | --- |
 | Overview with data | `fixtures/dashboard-summary.json` |
+| Application registry | `fixtures/applications.json` |
+| Application detail | `fixtures/application-detail-checkout-api.json` (representative contract example) |
+| Environment choices | `fixtures/environments.json` |
 | Incident list with results | `fixtures/incident-list.json` |
 | Incident list with no results | `fixtures/incident-list-empty.json` |
 | Incident detail with multiple evidence types | `fixtures/incident-detail.json` |
@@ -45,21 +50,24 @@ Applications, integrations/configuration, chat, notifications, and feedback rema
 | Conflict/stale decision | `fixtures/error-conflict.json` |
 | Service failure | `fixtures/error-service.json` |
 
-## Decisions still needed
+## Production contract follow-up
 
-Confirm the API prefix/version, auth mechanism, final enums and transitions, incident field definitions, evidence access/pagination, confidence representation, cursor semantics, decision idempotency behavior, async status retrieval, error schema, and live-update strategy. Track each unresolved item in the [Phase 0 requirements decision log](../phase-0-requirements.md#open-decisions-to-track).
+Confirm the API prefix/version, auth mechanism, final enums and transitions, incident/application field definitions, evidence access/pagination, confidence representation, cursor semantics, decision idempotency behavior, async status retrieval, error schema, and live-update strategy before production integration. Track these in the [Phase 0 production decision log](../phase-0-requirements.md#production-decisions-to-track). They do not block the mock POC.
 
 ## Using the fixtures
 
 The JSON files are sample response bodies. Start the local server from the repository root with `npm run mock:api`; it listens at `http://127.0.0.1:4301` by default. Set `MOCK_API_PORT` to change the port. The server uses Node built-ins and adds no runtime package dependency. It is bound to loopback and is intended for local development only.
 
-The Angular app is not wired to this server yet. Configure the frontend API origin in a later implementation task; do not point a production build at this mock.
+The Angular POC reads from `http://127.0.0.1:4301/api/v1`. Start both the mock server and Angular app locally. This origin is a development constant and must be replaced with deployment configuration before production.
 
 ### Routes
 
 | Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/api/v1/dashboard/summary` | Returns the dashboard fixture. |
+| GET | `/api/v1/applications` | Returns mock applications; accepts `search`, `status`, and `environment` query filters. |
+| GET | `/api/v1/applications/:applicationId` | Returns application detail with mock environments and related incidents. |
+| GET | `/api/v1/environments` | Returns deployment environment choices and coverage. |
 | GET | `/api/v1/incidents` | Filters and paginates the fixture incidents. Supports `status`, `severity`, `applicationId`, `environment`, `from`, `to`, `limit`, and opaque `cursor` query parameters. |
 | GET | `/api/v1/incidents/:incidentId` | Returns the incident detail fixture plus decisions submitted during the current server process. |
 | POST | `/api/v1/incidents/:incidentId/decisions` | Accepts `APPROVE` or `REJECT`, requires `Idempotency-Key`, returns `202` with `processingStatus: RECEIVED`, and records a timeline event in memory. It never executes an action. |

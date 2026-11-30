@@ -1,6 +1,6 @@
 # OpsPilot AI frontend plan
 
-This folder contains the proposed frontend scope and implementation plan for OpsPilot AI. It is based on the supplied system-design image and the current Angular 22.3 scaffold. These documents describe planned work; they do not define backend implementation or claim that any feature is already built.
+This folder contains the frontend scope and implementation plan for the OpsPilot AI proof of concept. It is based on the supplied system design and the Angular 22.3 app. Mock-backed screens are identified in the roadmap; the local POC does not define production backend behavior.
 
 ## Documents
 
@@ -15,11 +15,11 @@ This folder contains the proposed frontend scope and implementation plan for Ops
 
 ## Current starting point
 
-The repository has an Angular 22.3 app with a local mock role-login flow, a responsive role-aware navigation shell, protected route placeholders, and shared page-state UI. The incident, application, and integration product features remain planned; local role preview is not production authentication.
+The repository has an Angular 22.3 app with a local mock role-login flow, a responsive role-aware navigation shell, mock-backed overview and application registry, protected route placeholders, and shared page-state UI. Incident queue/detail and integration/configuration features remain planned; local role preview is not production authentication.
 
 ## What to implement next
 
-Follow [Phase 2 in the roadmap](./roadmap.md#phase-2--overview-and-application-registry): extend the mock API with application/environment list and detail fixtures, then build the overview summary and application registry against those contracts. Product/backend sign-off on the Phase 0 proposals remains required before production API integration.
+Follow [Phase 3 in the roadmap](./roadmap.md#phase-3--incident-queue-and-lifecycle): build the mock-backed incident queue with filters, pagination, URL state, and an event timeline. Phase 0 decisions are POC working assumptions; product/backend/security approval is required only before production API, identity, evidence, or action integration.
 
 ## Planning assumptions
 
