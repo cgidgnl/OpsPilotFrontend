@@ -6,14 +6,81 @@
         <h1 id="applications-title">Applications</h1>
         <p>Review monitored service health, environments, and recent changes.</p>
       </div>
-      <span class="phase-badge">PHASE 2 · MOCK DATA</span>
+      <div class="page-heading-actions">
+        <span class="phase-badge">MOCK DATA</span>
+        @if (canManageApplications()) {
+          <button class="primary-action" type="button" (click)="openCreateForm()">Register application</button>
+        }
+      </div>
     </div>
   </header>
+
+  @if (saveNotice()) {
+    <p class="action-feedback" role="status">{{ saveNotice() }}</p>
+  }
+  @if (deleteError()) {
+    <p class="action-error" role="alert">{{ deleteError() }}</p>
+  }
+
+  @if (formOpen()) {
+    <section class="application-editor data-panel" aria-labelledby="application-editor-title">
+      <div class="data-panel-heading">
+        <div>
+          <p class="panel-eyebrow">APPLICATION CONFIGURATION</p>
+          <h2 id="application-editor-title">{{ editing() ? 'Edit application' : 'Register application' }}</h2>
+        </div>
+        @if (!editing()) {
+          <span class="panel-count">The application ID is generated automatically.</span>
+        }
+      </div>
+
+      <form class="application-form" (submit)="saveApplication($event)">
+        <label>
+          <span>Application name</span>
+          <input type="text" autocomplete="off" placeholder="loans-service" [formField]="applicationForm.name" />
+          @if (applicationForm.name().touched() && applicationForm.name().invalid()) {
+            <small class="field-error">{{ applicationForm.name().errors()[0]?.message }}</small>
+          }
+        </label>
+        <label>
+          <span>Description</span>
+          <textarea rows="3" [formField]="applicationForm.description"></textarea>
+          @if (applicationForm.description().touched() && applicationForm.description().invalid()) {
+            <small class="field-error">{{ applicationForm.description().errors()[0]?.message }}</small>
+          }
+        </label>
+        <label>
+          <span>Owner team</span>
+          <input type="text" autocomplete="organization" placeholder="lending" [formField]="applicationForm.ownerTeam" />
+          @if (applicationForm.ownerTeam().touched() && applicationForm.ownerTeam().invalid()) {
+            <small class="field-error">{{ applicationForm.ownerTeam().errors()[0]?.message }}</small>
+          }
+        </label>
+        <label>
+          <span>Runbook URL</span>
+          <input type="url" autocomplete="url" placeholder="https://wiki.example.com/runbooks/loans" [formField]="applicationForm.runbookUrl" />
+          @if (applicationForm.runbookUrl().touched() && applicationForm.runbookUrl().invalid()) {
+            <small class="field-error">{{ applicationForm.runbookUrl().errors()[0]?.message }}</small>
+          }
+        </label>
+
+        @if (formError()) {
+          <p class="action-error form-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="form-actions">
+          <button class="secondary-action" type="button" [disabled]="submitting()" (click)="closeForm()">Cancel</button>
+          <button class="primary-action" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Saving…' : editing() ? 'Save changes' : 'Register application' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
 
   <section class="filter-panel" aria-label="Filter applications">
     <label class="filter-search">
       <span>Search applications</span>
-      <input type="search" autocomplete="off" placeholder="Name, ID, or team" [value]="search()" (input)="updateSearch($event)" />
+      <input type="search" autocomplete="off" placeholder="Name or owner team" [value]="search()" (input)="updateSearch($event)" />
     </label>
     <label>
       <span>Health</span>
@@ -73,20 +140,31 @@
               <th scope="col">Environments</th>
               <th scope="col">Open incidents</th>
               <th scope="col">Last telemetry</th>
+              @if (canManageApplications()) { <th scope="col">Actions</th> }
             </tr>
           </thead>
           <tbody>
-            @for (application of filteredApplications(); track application.applicationId) {
+            @for (application of filteredApplications(); track application.id) {
               <tr>
                 <td>
-                  <a class="application-name-link" [routerLink]="[application.applicationId]">{{ application.name }}</a>
-                  <span class="table-secondary">{{ application.applicationId }} · {{ application.ownerTeam }}</span>
+                  <a class="application-name-link" [routerLink]="[application.id]">{{ application.name }}</a>
+                  <span class="table-secondary">{{ application.ownerTeam }}</span>
                 </td>
                 <td><span [class]="'status-pill status-pill--' + application.healthStatus.toLowerCase()">{{ application.healthStatus }}</span></td>
                 <td>{{ application.criticality }}</td>
                 <td>{{ application.environmentIds.length }}</td>
                 <td>{{ application.openIncidentCount }}</td>
-                <td><time [attr.datetime]="application.lastTelemetryAt">{{ application.lastTelemetryAt | date: 'short' }}</time></td>
+                <td>
+                  @if (application.lastTelemetryAt) {
+                    <time [attr.datetime]="application.lastTelemetryAt">{{ application.lastTelemetryAt | date: 'short' }}</time>
+                  } @else { <span class="table-secondary">Not available</span> }
+                </td>
+                @if (canManageApplications()) {
+                  <td class="row-actions">
+                    <button class="table-action" type="button" (click)="openEditForm(application)">Edit</button>
+                    <button class="table-action table-action--danger" type="button" [disabled]="deleting()" (click)="requestDelete(application)">Delete</button>
+                  </td>
+                }
               </tr>
             }
           </tbody>

@@ -2,10 +2,12 @@
   "generatedAt": "2026-11-20T09:30:00Z",
   "items": [
     {
-      "applicationId": "checkout-api",
-      "name": "Checkout API",
+      "id": "5446359e-cfa7-4085-8982-aeead884a976",
+      "name": "checkout-api",
       "description": "Processes cart checkout, payment authorization, and order creation.",
       "ownerTeam": "Commerce Platform",
+      "runbookUrl": "https://wiki.example.com/runbooks/checkout",
+      "createdAt": "2026-11-10T10:15:00.000000Z",
       "criticality": "CRITICAL",
       "healthStatus": "DEGRADED",
       "environmentIds": ["production", "staging"],
@@ -20,10 +22,12 @@
       }
     },
     {
-      "applicationId": "inventory-api",
-      "name": "Inventory API",
+      "id": "82a74be7-f22f-4a72-95e4-87f67dbe9f1a",
+      "name": "inventory-api",
       "description": "Provides stock availability and reservation services.",
       "ownerTeam": "Supply Systems",
+      "runbookUrl": "https://wiki.example.com/runbooks/inventory",
+      "createdAt": "2026-10-21T08:40:00.000000Z",
       "criticality": "HIGH",
       "healthStatus": "DEGRADED",
       "environmentIds": ["production", "staging", "development"],
@@ -38,10 +42,12 @@
       }
     },
     {
-      "applicationId": "identity-service",
-      "name": "Identity Service",
+      "id": "a0cc2cc1-eae9-4b55-a284-2bb506cc0a4b",
+      "name": "identity-service",
       "description": "Authenticates users and issues service access tokens.",
       "ownerTeam": "Core Services",
+      "runbookUrl": "https://wiki.example.com/runbooks/identity",
+      "createdAt": "2026-09-15T12:30:00.000000Z",
       "criticality": "CRITICAL",
       "healthStatus": "HEALTHY",
       "environmentIds": ["production", "staging"],
@@ -56,10 +62,12 @@
       }
     },
     {
-      "applicationId": "catalog-api",
-      "name": "Catalog API",
+      "id": "f4c52920-70cc-43fa-9ae9-13ba147bc9c5",
+      "name": "catalog-api",
       "description": "Serves product catalog, pricing, and availability metadata.",
       "ownerTeam": "Commerce Platform",
+      "runbookUrl": "https://wiki.example.com/runbooks/catalog",
+      "createdAt": "2026-09-03T07:20:00.000000Z",
       "criticality": "STANDARD",
       "healthStatus": "HEALTHY",
       "environmentIds": ["staging", "development"],

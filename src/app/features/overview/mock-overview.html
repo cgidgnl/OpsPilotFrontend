@@ -134,9 +134,9 @@
       <div class="inline-error" role="alert">Application data is unavailable. <button type="button" (click)="applications.reload()">Retry</button></div>
     } @else if (applications.hasValue()) {
       <ul class="watch-list">
-        @for (application of applications.value().items; track application.applicationId) {
+        @for (application of applications.value().items; track application.id) {
           <li>
-            <a [routerLink]="['/applications', application.applicationId]">{{ application.name }}</a>
+            <a [routerLink]="['/applications', application.id]">{{ application.name }}</a>
             <span class="watch-team">{{ application.ownerTeam }}</span>
             <span [class]="'status-pill status-pill--' + application.healthStatus.toLowerCase()">{{ application.healthStatus }}</span>
             <span class="watch-incidents">{{ application.openIncidentCount }} open incidents</span>

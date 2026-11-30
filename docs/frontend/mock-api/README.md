@@ -8,10 +8,11 @@ The contract covers the mock-backed POC flows:
 
 1. Read the overview summary, source health, deployments, and incident snapshot.
 2. Browse, search, and filter applications and environments.
-3. Open an application and view its environment and related incident context.
-4. Filter and page through the incident queue.
-5. Open an incident and review lifecycle, evidence, investigation, and recommendation.
-6. Preview a human approve/reject submission and show it pending; the mock never executes an action.
+3. Register, edit, and delete applications in the local mock registry.
+4. Open an application and view its environment and related incident context.
+5. Filter and page through the incident queue.
+6. Open an incident and review lifecycle, evidence, investigation, and recommendation.
+7. Preview a human approve/reject submission and show it pending; the mock never executes an action.
 
 Integrations/configuration, chat, notifications, and feedback remain outside the current POC contract.
 
@@ -25,6 +26,8 @@ Integrations/configuration, chat, notifications, and feedback remain outside the
 
 - The Angular POC currently targets `http://127.0.0.1:4301/api/v1`; replace this development constant with deployment configuration before production.
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
+- Application mutations accept `name`, `description`, `ownerTeam`, and `runbookUrl`. The API generates a unique UUID `id` and `createdAt`; callers cannot supply or edit either field. Duplicate application names return `409`.
+- Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the POC role UI and is not production authorization.
 - List pagination uses an opaque cursor. The client returns the next cursor unchanged and does not construct it.
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.
 - Incident, investigation, recommendation-decision, and action-execution states are separate; see the [recommended domain model](../domain-model.md).
@@ -66,7 +69,10 @@ The Angular POC reads from `http://127.0.0.1:4301/api/v1`. Start both the mock s
 | --- | --- | --- |
 | GET | `/api/v1/dashboard/summary` | Returns the dashboard fixture. |
 | GET | `/api/v1/applications` | Returns mock applications; accepts `search`, `status`, and `environment` query filters. |
+| POST | `/api/v1/applications` | Registers metadata and generates a UUID and `createdAt`. Rejects supplied server-managed fields. |
 | GET | `/api/v1/applications/:applicationId` | Returns application detail with mock environments and related incidents. |
+| PUT | `/api/v1/applications/:applicationId` | Updates editable metadata while preserving ID and creation time. |
+| DELETE | `/api/v1/applications/:applicationId` | Deletes the application from the mock process memory. |
 | GET | `/api/v1/environments` | Returns deployment environment choices and coverage. |
 | GET | `/api/v1/incidents` | Filters and paginates the fixture incidents. Supports `status`, `severity`, `applicationId`, `environment`, `from`, `to`, `limit`, and opaque `cursor` query parameters. |
 | GET | `/api/v1/incidents/:incidentId` | Returns the incident detail fixture plus decisions submitted during the current server process. |
@@ -74,4 +80,19 @@ The Angular POC reads from `http://127.0.0.1:4301/api/v1`. Start both the mock s
 
 For deterministic role previews, send `X-Mock-Role: platform-admin`, `operator`, `engineer`, or `viewer` to incident detail; only the mock Engineer profile receives recommendation decision actions. The mock server defaults to `engineer` when this header is absent. Send `X-Mock-Role: viewer` (or another non-engineer role) to a decision request to receive `403`. For other error states, send `X-Mock-Response: forbidden` or `service` to read routes, and `validation` or `conflict` to the decision route. These headers are mock controls, not production API behavior or authentication.
 
-Submitted decisions and idempotency records exist only in memory and are cleared when the server restarts. The server is a local UI-development aid, not a substitute for backend authorization, persistence, policy evaluation, or action execution.
+Submitted decisions, idempotency records, and application CRUD changes exist only in memory and are cleared when the server restarts. The server is a local UI-development aid, not a substitute for backend authorization, persistence, policy evaluation, or action execution.
+
+### Application registration payload
+
+The form and POST request contain editable metadata only; there is no ID field:
+
+```json
+{
+  "name": "loans-service",
+  "description": "Loan origination API",
+  "ownerTeam": "lending",
+  "runbookUrl": "https://wiki.example.com/runbooks/loans"
+}
+```
+
+The mock API returns the same metadata with a generated UUID `id`, generated `createdAt`, and POC defaults for health and environments. Editing preserves `id` and `createdAt`; deleting removes the record from the current mock server process.

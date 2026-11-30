@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -31,6 +32,7 @@ const fixtures = Object.fromEntries(
 
 const decisionsByIncident = new Map();
 const idempotencyRecords = new Map();
+const applicationsById = new Map(fixtures.applications.items.map((application) => [application.id, application]));
 let nextDecisionNumber = 1;
 
 function setCorsHeaders(request, response) {
@@ -39,7 +41,7 @@ function setCorsHeaders(request, response) {
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Vary', 'Origin');
   }
-  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   response.setHeader(
     'Access-Control-Allow-Headers',
     'Content-Type, Idempotency-Key, X-Mock-Response, X-Mock-Role',
@@ -75,6 +77,129 @@ function applyReadMockError(request, response) {
     return true;
   }
   return false;
+}
+
+function applyApplicationWriteRole(request, response) {
+  const mockRole = request.headers['x-mock-role'];
+  if (mockRole !== 'platform-admin' && mockRole !== 'operator') {
+    fixtureError('forbidden', response, 403);
+    return false;
+  }
+  return true;
+}
+
+function validateApplicationInput(body, response) {
+  const allowedFields = new Set(['name', 'description', 'ownerTeam', 'runbookUrl']);
+  const fieldErrors = [];
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    sendError(response, 400, 'INVALID_BODY', 'Request body must be a JSON object.');
+    return null;
+  }
+
+  for (const field of Object.keys(body)) {
+    if (!allowedFields.has(field)) {
+      fieldErrors.push({ field, code: 'READ_ONLY_OR_UNKNOWN_FIELD', message: `${field} cannot be supplied.` });
+    }
+  }
+
+  const { name, description, ownerTeam, runbookUrl } = body;
+  if (typeof name !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name.trim())) {
+    fieldErrors.push({ field: 'name', code: 'INVALID_NAME', message: 'Use lowercase letters, numbers, and single hyphens.' });
+  }
+  if (typeof description !== 'string' || description.trim().length === 0 || description.length > 1000) {
+    fieldErrors.push({ field: 'description', code: 'INVALID_DESCRIPTION', message: 'Description is required and must be 1000 characters or fewer.' });
+  }
+  if (typeof ownerTeam !== 'string' || ownerTeam.trim().length === 0 || ownerTeam.length > 120) {
+    fieldErrors.push({ field: 'ownerTeam', code: 'INVALID_OWNER_TEAM', message: 'Owner team is required and must be 120 characters or fewer.' });
+  }
+  try {
+    const url = new URL(runbookUrl);
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid scheme');
+  } catch {
+    fieldErrors.push({ field: 'runbookUrl', code: 'INVALID_RUNBOOK_URL', message: 'Enter a valid HTTP or HTTPS runbook URL.' });
+  }
+
+  if (fieldErrors.length > 0) {
+    sendJson(response, 422, {
+      code: 'VALIDATION_FAILED',
+      message: 'Review the application fields and try again.',
+      traceId: 'trace-mock-application-validation',
+      fieldErrors,
+    });
+    return null;
+  }
+
+  return {
+    name: name.trim(),
+    description: description.trim(),
+    ownerTeam: ownerTeam.trim(),
+    runbookUrl: runbookUrl.trim(),
+  };
+}
+
+function hasDuplicateApplicationName(name, exceptId = null) {
+  const normalizedName = name.toLowerCase();
+  return [...applicationsById.values()].some(
+    (application) => application.id !== exceptId && application.name.toLowerCase() === normalizedName,
+  );
+}
+
+async function createApplication(request, response) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const input = validateApplicationInput(await readJsonBody(request), response);
+  if (!input) return;
+  if (hasDuplicateApplicationName(input.name)) {
+    sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
+    return;
+  }
+
+  const createdAt = new Date().toISOString();
+  const application = {
+    id: randomUUID(),
+    ...input,
+    createdAt,
+    criticality: 'STANDARD',
+    healthStatus: 'UNAVAILABLE',
+    environmentIds: [],
+    openIncidentCount: 0,
+    lastTelemetryAt: null,
+    latestDeployment: null,
+  };
+  applicationsById.set(application.id, application);
+  sendJson(response, 201, application);
+}
+
+async function updateApplication(request, response, applicationId) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const current = applicationsById.get(applicationId);
+  if (!current) {
+    sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+    return;
+  }
+
+  const input = validateApplicationInput(await readJsonBody(request), response);
+  if (!input) return;
+  if (hasDuplicateApplicationName(input.name, applicationId)) {
+    sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
+    return;
+  }
+
+  const updated = { ...current, ...input };
+  applicationsById.set(applicationId, updated);
+  sendJson(response, 200, updated);
+}
+
+function deleteApplication(request, response, applicationId) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  if (!applicationsById.has(applicationId)) {
+    sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+    return;
+  }
+
+  applicationsById.delete(applicationId);
+  response.writeHead(204);
+  response.end();
 }
 
 function applyDecisionMockError(request, response) {
@@ -170,7 +295,7 @@ function listIncidents(url) {
     return (
       (statuses.length === 0 || statuses.includes(incident.status)) &&
       (severities.length === 0 || severities.includes(incident.severity)) &&
-      (!applicationId || applicationId === incident.application) &&
+      (!applicationId || applicationId === incident.applicationId || applicationId === incident.application) &&
       (!environment || environment === incident.environment) &&
       (!from || createdAt >= Date.parse(from)) &&
       (!to || createdAt < Date.parse(to))
@@ -190,7 +315,7 @@ function listIncidents(url) {
 }
 
 function listApplications(url) {
-  const fixture = clone(fixtures.applications);
+  const fixture = { generatedAt: new Date().toISOString(), items: clone([...applicationsById.values()]) };
   const status = url.searchParams.get('status');
   const environmentId = url.searchParams.get('environment');
   const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
@@ -198,13 +323,37 @@ function listApplications(url) {
   fixture.items = fixture.items.filter((application) =>
     (!status || application.healthStatus === status) &&
     (!environmentId || application.environmentIds.includes(environmentId)) &&
-    (!search || `${application.name} ${application.applicationId} ${application.ownerTeam}`.toLowerCase().includes(search)),
+    (!search || `${application.name} ${application.id} ${application.ownerTeam}`.toLowerCase().includes(search)),
   );
   return fixture;
 }
 
+function getDashboardSummary() {
+  const applications = [...applicationsById.values()];
+  const recentDeployments = applications
+    .filter((application) => application.latestDeployment)
+    .map((application) => ({
+      ...application.latestDeployment,
+      applicationId: application.id,
+      applicationName: application.name,
+    }))
+    .sort((left, right) => Date.parse(right.deployedAt) - Date.parse(left.deployedAt))
+    .slice(0, 5);
+
+  return {
+    ...clone(fixtures.dashboard),
+    generatedAt: new Date().toISOString(),
+    applicationCounts: {
+      healthy: applications.filter((application) => application.healthStatus === 'HEALTHY').length,
+      degraded: applications.filter((application) => application.healthStatus === 'DEGRADED').length,
+      unavailable: applications.filter((application) => application.healthStatus === 'UNAVAILABLE').length,
+    },
+    recentDeployments,
+  };
+}
+
 function getApplicationDetail(applicationId) {
-  const application = fixtures.applications.items.find((item) => item.applicationId === applicationId);
+  const application = applicationsById.get(applicationId);
   if (!application) {
     return null;
   }
@@ -213,7 +362,7 @@ function getApplicationDetail(applicationId) {
     .filter((environment) => environment.applicationIds?.includes(applicationId) ?? application.environmentIds.includes(environment.environmentId))
     .map(({ environmentId, name, description, status }) => ({ environmentId, name, description, status }));
   const relatedIncidents = fixtures.incidents.items
-    .filter((incident) => incident.application === applicationId)
+    .filter((incident) => incident.applicationId === applicationId || incident.application === application.name)
     .map(({ incidentId, title, severity, status, environment, updatedAt }) => ({
       incidentId,
       title,
@@ -317,7 +466,12 @@ async function handleRequest(request, response) {
 
   if (request.method === 'GET' && pathname === '/api/v1/dashboard/summary') {
     if (applyReadMockError(request, response)) return;
-    sendJson(response, 200, clone(fixtures.dashboard));
+    sendJson(response, 200, getDashboardSummary());
+    return;
+  }
+
+  if (request.method === 'POST' && pathname === '/api/v1/applications') {
+    await createApplication(request, response);
     return;
   }
 
@@ -334,6 +488,14 @@ async function handleRequest(request, response) {
   }
 
   const applicationMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)$/);
+  if (request.method === 'PUT' && applicationMatch) {
+    await updateApplication(request, response, decodeURIComponent(applicationMatch[1]));
+    return;
+  }
+  if (request.method === 'DELETE' && applicationMatch) {
+    deleteApplication(request, response, decodeURIComponent(applicationMatch[1]));
+    return;
+  }
   if (request.method === 'GET' && applicationMatch) {
     if (applyReadMockError(request, response)) return;
     const application = getApplicationDetail(decodeURIComponent(applicationMatch[1]));

@@ -180,6 +180,7 @@
 :root[data-theme='dark'] .continue-button:disabled { color: #9aa8ba; background: #293749; }
 :root[data-theme='dark'] .continue-button:not(:disabled) { background: #285b8b; }
 :root[data-theme='dark'] .continue-button:hover:not(:disabled) { background: #3976ad; }
+:root[data-theme='dark'] .primary-action { color: #fff; background: #285b8b; }
 :root[data-theme='dark'] .status-pill--healthy,
 :root[data-theme='dark'] .status-pill--active,
 :root[data-theme='dark'] .status-pill--succeeded { color: #8cdbb5; background: #17392e; }

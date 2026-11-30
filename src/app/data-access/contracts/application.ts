@@ -1,15 +1,17 @@
 export type ApplicationHealth = 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE';
 
 export interface ApplicationSummary {
-  applicationId: string;
+  id: string;
   name: string;
   description: string;
   ownerTeam: string;
+  runbookUrl: string;
+  createdAt: string;
   criticality: 'CRITICAL' | 'HIGH' | 'STANDARD';
   healthStatus: ApplicationHealth;
   environmentIds: string[];
   openIncidentCount: number;
-  lastTelemetryAt: string;
+  lastTelemetryAt: string | null;
   latestDeployment: {
     deploymentId: string;
     version: string;
@@ -17,6 +19,13 @@ export interface ApplicationSummary {
     status: 'SUCCEEDED' | 'FAILED' | 'RUNNING';
     deployedAt: string;
   } | null;
+}
+
+export interface ApplicationWriteInput {
+  name: string;
+  description: string;
+  ownerTeam: string;
+  runbookUrl: string;
 }
 
 export interface ApplicationList {

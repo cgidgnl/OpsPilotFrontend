@@ -1,8 +1,10 @@
 {
-  "applicationId": "checkout-api",
-  "name": "Checkout API",
+  "id": "5446359e-cfa7-4085-8982-aeead884a976",
+  "name": "checkout-api",
   "description": "Processes cart checkout, payment authorization, and order creation.",
   "ownerTeam": "Commerce Platform",
+  "runbookUrl": "https://wiki.example.com/runbooks/checkout",
+  "createdAt": "2026-11-10T10:15:00.000000Z",
   "criticality": "CRITICAL",
   "healthStatus": "DEGRADED",
   "environmentIds": ["production", "staging"],

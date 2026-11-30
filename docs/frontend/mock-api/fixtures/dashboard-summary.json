@@ -33,8 +33,8 @@
   "recentDeployments": [
     {
       "deploymentId": "dep-checkout-218",
-      "applicationId": "checkout-api",
-      "applicationName": "Checkout API",
+      "applicationId": "5446359e-cfa7-4085-8982-aeead884a976",
+      "applicationName": "checkout-api",
       "environment": "production",
       "version": "v2.18.0",
       "status": "SUCCEEDED",
@@ -42,8 +42,8 @@
     },
     {
       "deploymentId": "dep-inventory-094",
-      "applicationId": "inventory-api",
-      "applicationName": "Inventory API",
+      "applicationId": "82a74be7-f22f-4a72-95e4-87f67dbe9f1a",
+      "applicationName": "inventory-api",
       "environment": "production",
       "version": "v0.94.2",
       "status": "SUCCEEDED",
@@ -51,8 +51,8 @@
     },
     {
       "deploymentId": "dep-identity-331",
-      "applicationId": "identity-service",
-      "applicationName": "Identity Service",
+      "applicationId": "a0cc2cc1-eae9-4b55-a284-2bb506cc0a4b",
+      "applicationName": "identity-service",
       "environment": "production",
       "version": "v3.31.1",
       "status": "SUCCEEDED",

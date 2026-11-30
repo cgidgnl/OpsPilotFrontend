@@ -34,6 +34,7 @@ export interface IncidentPage {
     severity: string;
     status: string;
     application: string;
+    applicationId: string;
     environment: string;
     createdAt: string;
     updatedAt: string;
