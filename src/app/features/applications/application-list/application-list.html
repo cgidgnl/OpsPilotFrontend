@@ -186,21 +186,28 @@
             </section>
             <section class="environment-form-section">
               <h3>Data sources</h3>
-              <div class="environment-source-group"><h4>Splunk</h4><div class="environment-form-grid">
+              <p class="environment-security-note">Update any source settings here, then save the environment. Add or delete connector configurations as needed.</p>
+              @if (environmentModel().splunkEnabled) {
+              <div class="environment-source-group"><div class="environment-source-heading"><h4>Splunk</h4><button class="table-action table-action--danger" type="button" (click)="removeDataSource('splunk')">Delete source</button></div><div class="environment-form-grid">
                 <label><span>Index</span><input type="text" [formField]="environmentForm.splunkIndex" /></label>
                 <label><span>Search filter</span><input type="text" [formField]="environmentForm.splunkSearchFilter" /></label>
                 <label><span>Secret reference</span><input type="text" placeholder="vault:splunk-readonly" [formField]="environmentForm.splunkSecretRef" /></label>
               </div></div>
-              <div class="environment-source-group"><h4>GitHub</h4><div class="environment-form-grid">
+              } @else { <button class="secondary-action source-add-action" type="button" (click)="addDataSource('splunk')">Add Splunk source</button> }
+              @if (environmentModel().githubEnabled) {
+              <div class="environment-source-group"><div class="environment-source-heading"><h4>GitHub</h4><button class="table-action table-action--danger" type="button" (click)="removeDataSource('github')">Delete source</button></div><div class="environment-form-grid">
                 <label><span>Repository</span><input type="text" placeholder="my-org/orders-service" [formField]="environmentForm.githubRepo" /></label>
                 <label><span>Secret reference</span><input type="text" placeholder="vault:github-readonly" [formField]="environmentForm.githubSecretRef" /></label>
               </div></div>
-              <div class="environment-source-group"><h4>Azure DevOps</h4><div class="environment-form-grid">
+              } @else { <button class="secondary-action source-add-action" type="button" (click)="addDataSource('github')">Add GitHub source</button> }
+              @if (environmentModel().azureDevOpsEnabled) {
+              <div class="environment-source-group"><div class="environment-source-heading"><h4>Azure DevOps</h4><button class="table-action table-action--danger" type="button" (click)="removeDataSource('azureDevOps')">Delete source</button></div><div class="environment-form-grid">
                 <label><span>Organization</span><input type="text" [formField]="environmentForm.azureOrganization" /></label>
                 <label><span>Project</span><input type="text" [formField]="environmentForm.azureProject" /></label>
                 <label><span>Pipeline IDs</span><input type="text" placeholder="42, 57" [formField]="environmentForm.azurePipelineIds" /></label>
                 <label><span>Secret reference</span><input type="text" placeholder="vault:azdo-readonly" [formField]="environmentForm.azureSecretRef" /></label>
               </div></div>
+              } @else { <button class="secondary-action source-add-action" type="button" (click)="addDataSource('azureDevOps')">Add Azure DevOps source</button> }
               <p class="environment-security-note">Use secret references only. Secret values are never stored or shown in the browser.</p>
             </section>
             <section class="environment-form-section">

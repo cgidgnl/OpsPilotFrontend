@@ -48,9 +48,9 @@ export interface ApplicationEnvironment {
   springBootAdminName: string;
   anomaly: { metricName: string; tag: string; errorThreshold: number; windowSeconds: number };
   sources: {
-    splunk: { index: string; searchFilter: string; secretRef: string };
-    github: { repo: string; secretRef: string };
-    azureDevOps: { organization: string; project: string; pipelineIds: number[]; secretRef: string };
+    splunk?: { index: string; searchFilter: string; secretRef: string };
+    github?: { repo: string; secretRef: string };
+    azureDevOps?: { organization: string; project: string; pipelineIds: number[]; secretRef: string };
   };
   knowledge: { runbookUrls: string[] };
   notifications: { channels: Array<{ type: 'EMAIL' | 'TEAMS'; target: string }> };

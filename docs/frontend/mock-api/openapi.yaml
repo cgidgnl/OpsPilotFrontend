@@ -660,7 +660,7 @@ components:
             windowSeconds: { type: integer, minimum: 1 }
         sources:
           type: object
-          required: [splunk, github, azureDevOps]
+          description: Each connector is optional and may be added, updated, or removed independently within the environment configuration.
           properties:
             splunk:
               type: object

@@ -205,9 +205,29 @@ function validateEnvironmentInput(body, response) {
     fieldErrors.push({ field: 'anomaly', code: 'INVALID_ANOMALY', message: 'Metric name, tag, positive error threshold, and positive window seconds are required.' });
   }
   const sources = body.sources;
-  for (const source of ['splunk', 'github', 'azureDevOps']) {
-    if (!sources || !sources[source] || typeof sources[source] !== 'object') {
-      fieldErrors.push({ field: `sources.${source}`, code: 'INVALID_SOURCE', message: `The ${source} source settings are required.` });
+  const allowedSourceTypes = new Set(['splunk', 'github', 'azureDevOps']);
+  if (!sources || typeof sources !== 'object' || Array.isArray(sources)) {
+    fieldErrors.push({ field: 'sources', code: 'INVALID_SOURCES', message: 'Sources must be an object containing supported source configurations.' });
+  } else {
+    for (const source of Object.keys(sources)) {
+      if (!allowedSourceTypes.has(source)) {
+        fieldErrors.push({ field: `sources.${source}`, code: 'UNSUPPORTED_SOURCE', message: `${source} is not a supported data source.` });
+        continue;
+      }
+      const config = sources[source];
+      if (!config || typeof config !== 'object' || Array.isArray(config)) {
+        fieldErrors.push({ field: `sources.${source}`, code: 'INVALID_SOURCE', message: `${source} settings must be an object.` });
+        continue;
+      }
+      const requiredFields = source === 'splunk' ? ['index', 'searchFilter', 'secretRef']
+        : source === 'github' ? ['repo', 'secretRef']
+          : ['organization', 'project', 'secretRef', 'pipelineIds'];
+      for (const field of requiredFields) {
+        if (field === 'pipelineIds') continue;
+        if (typeof config[field] !== 'string' || !config[field].trim()) {
+          fieldErrors.push({ field: `sources.${source}.${field}`, code: 'REQUIRED', message: `${field} is required when ${source} is configured.` });
+        }
+      }
     }
   }
   if (sources?.azureDevOps && (!Array.isArray(sources.azureDevOps.pipelineIds) || sources.azureDevOps.pipelineIds.some((id) => !Number.isInteger(id) || id < 0))) {
@@ -232,11 +252,11 @@ function validateEnvironmentInput(body, response) {
     name: body.name.trim(), baseUrl: body.baseUrl.trim(), healthPath: body.healthPath.trim(),
     metricsPath: body.metricsPath.trim(), springBootAdminName: body.springBootAdminName.trim(),
     anomaly: { metricName: anomaly.metricName.trim(), tag: anomaly.tag.trim(), errorThreshold: anomaly.errorThreshold, windowSeconds: anomaly.windowSeconds },
-    sources: {
-      splunk: { index: body.sources.splunk.index ?? '', searchFilter: body.sources.splunk.searchFilter ?? '', secretRef: body.sources.splunk.secretRef ?? '' },
-      github: { repo: body.sources.github.repo ?? '', secretRef: body.sources.github.secretRef ?? '' },
-      azureDevOps: { organization: body.sources.azureDevOps.organization ?? '', project: body.sources.azureDevOps.project ?? '', pipelineIds: body.sources.azureDevOps.pipelineIds, secretRef: body.sources.azureDevOps.secretRef ?? '' },
-    },
+    sources: Object.fromEntries(Object.entries(sources).filter(([source]) => allowedSourceTypes.has(source)).map(([source, config]) => {
+      if (source === 'splunk') return [source, { index: config.index.trim(), searchFilter: config.searchFilter.trim(), secretRef: config.secretRef.trim() }];
+      if (source === 'github') return [source, { repo: config.repo.trim(), secretRef: config.secretRef.trim() }];
+      return [source, { organization: config.organization.trim(), project: config.project.trim(), pipelineIds: config.pipelineIds, secretRef: config.secretRef.trim() }];
+    })),
     knowledge: { runbookUrls: body.knowledge.runbookUrls.map((url) => url.trim()) },
     notifications: { channels: body.notifications.channels.map((channel) => ({ type: channel.type, target: channel.target.trim() })) },
     enabled: body.enabled,

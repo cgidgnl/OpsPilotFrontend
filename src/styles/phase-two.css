@@ -196,7 +196,9 @@
 .environment-form-grid .environment-enabled span { font-size: var(--font-size-supporting); }
 .environment-wide { grid-column: 1 / -1; }
 .environment-source-group { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--color-border); }
-.environment-source-group h4 { margin: 0 0 9px; color: var(--color-muted); font-size: var(--font-size-caption); text-transform: uppercase; letter-spacing: .04em; }
+.environment-source-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+.environment-source-group h4 { margin: 0; color: var(--color-muted); font-size: var(--font-size-caption); text-transform: uppercase; letter-spacing: .04em; }
+.source-add-action { margin: 10px 8px 0 0; }
 .environment-security-note { margin: 12px 0 0; color: var(--color-muted); font-size: var(--font-size-caption); }
 .application-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .application-form label { display: grid; align-content: start; gap: 7px; color: var(--color-ink); font-size: var(--font-size-supporting); font-weight: 650; }

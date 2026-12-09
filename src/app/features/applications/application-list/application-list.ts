@@ -11,6 +11,7 @@ import { PageStateComponent } from '../../../shared/page-state/page-state';
 interface EnvironmentDraft {
   name: string; baseUrl: string; healthPath: string; metricsPath: string; springBootAdminName: string;
   metricName: string; anomalyTag: string; errorThreshold: number; windowSeconds: number;
+  splunkEnabled: boolean; githubEnabled: boolean; azureDevOpsEnabled: boolean;
   splunkIndex: string; splunkSearchFilter: string; splunkSecretRef: string;
   githubRepo: string; githubSecretRef: string;
   azureOrganization: string; azureProject: string; azurePipelineIds: string; azureSecretRef: string;
@@ -20,6 +21,7 @@ interface EnvironmentDraft {
 const emptyEnvironmentDraft = (): EnvironmentDraft => ({
   name: '', baseUrl: '', healthPath: '/actuator/health', metricsPath: '/actuator/prometheus', springBootAdminName: '',
   metricName: 'logback.events', anomalyTag: 'level:error', errorThreshold: 3, windowSeconds: 120,
+  splunkEnabled: false, githubEnabled: false, azureDevOpsEnabled: false,
   splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '', githubRepo: '', githubSecretRef: '',
   azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '', runbookUrls: '',
   emailTarget: '', teamsTarget: '', enabled: true,
@@ -242,20 +244,42 @@ export class ApplicationListPage {
 
   private toEnvironmentDraft(environment: ApplicationEnvironment): EnvironmentDraft {
     const channels = environment.notifications.channels;
+    const splunk = environment.sources.splunk;
+    const github = environment.sources.github;
+    const azureDevOps = environment.sources.azureDevOps;
     return {
       ...emptyEnvironmentDraft(), name: environment.name, baseUrl: environment.baseUrl,
       healthPath: environment.healthPath, metricsPath: environment.metricsPath,
       springBootAdminName: environment.springBootAdminName, metricName: environment.anomaly.metricName,
       anomalyTag: environment.anomaly.tag, errorThreshold: environment.anomaly.errorThreshold,
-      windowSeconds: environment.anomaly.windowSeconds, splunkIndex: environment.sources.splunk.index,
-      splunkSearchFilter: environment.sources.splunk.searchFilter, splunkSecretRef: environment.sources.splunk.secretRef,
-      githubRepo: environment.sources.github.repo, githubSecretRef: environment.sources.github.secretRef,
-      azureOrganization: environment.sources.azureDevOps.organization, azureProject: environment.sources.azureDevOps.project,
-      azurePipelineIds: environment.sources.azureDevOps.pipelineIds.join(', '), azureSecretRef: environment.sources.azureDevOps.secretRef,
+      windowSeconds: environment.anomaly.windowSeconds,
+      splunkEnabled: !!splunk, githubEnabled: !!github, azureDevOpsEnabled: !!azureDevOps,
+      splunkIndex: splunk?.index ?? '', splunkSearchFilter: splunk?.searchFilter ?? '', splunkSecretRef: splunk?.secretRef ?? '',
+      githubRepo: github?.repo ?? '', githubSecretRef: github?.secretRef ?? '',
+      azureOrganization: azureDevOps?.organization ?? '', azureProject: azureDevOps?.project ?? '',
+      azurePipelineIds: azureDevOps?.pipelineIds.join(', ') ?? '', azureSecretRef: azureDevOps?.secretRef ?? '',
       runbookUrls: environment.knowledge.runbookUrls.join('\n'),
       emailTarget: channels.find((channel) => channel.type === 'EMAIL')?.target ?? '',
       teamsTarget: channels.find((channel) => channel.type === 'TEAMS')?.target ?? '', enabled: environment.enabled,
     };
+  }
+
+  protected addDataSource(source: 'splunk' | 'github' | 'azureDevOps'): void {
+    this.environmentModel.update((draft) => ({
+      ...draft,
+      ...(source === 'splunk' ? { splunkEnabled: true } : {}),
+      ...(source === 'github' ? { githubEnabled: true } : {}),
+      ...(source === 'azureDevOps' ? { azureDevOpsEnabled: true } : {}),
+    }));
+  }
+
+  protected removeDataSource(source: 'splunk' | 'github' | 'azureDevOps'): void {
+    this.environmentModel.update((draft) => ({
+      ...draft,
+      ...(source === 'splunk' ? { splunkEnabled: false, splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '' } : {}),
+      ...(source === 'github' ? { githubEnabled: false, githubRepo: '', githubSecretRef: '' } : {}),
+      ...(source === 'azureDevOps' ? { azureDevOpsEnabled: false, azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '' } : {}),
+    }));
   }
 
   private toEnvironmentInput(draft: EnvironmentDraft): ApplicationEnvironmentWriteInput {
@@ -268,9 +292,9 @@ export class ApplicationListPage {
       metricsPath: draft.metricsPath.trim(), springBootAdminName: draft.springBootAdminName.trim(),
       anomaly: { metricName: draft.metricName.trim(), tag: draft.anomalyTag.trim(), errorThreshold: draft.errorThreshold, windowSeconds: draft.windowSeconds },
       sources: {
-        splunk: { index: draft.splunkIndex.trim(), searchFilter: draft.splunkSearchFilter.trim(), secretRef: draft.splunkSecretRef.trim() },
-        github: { repo: draft.githubRepo.trim(), secretRef: draft.githubSecretRef.trim() },
-        azureDevOps: { organization: draft.azureOrganization.trim(), project: draft.azureProject.trim(), pipelineIds: splitValues(draft.azurePipelineIds).map(Number).filter(Number.isInteger), secretRef: draft.azureSecretRef.trim() },
+        ...(draft.splunkEnabled ? { splunk: { index: draft.splunkIndex.trim(), searchFilter: draft.splunkSearchFilter.trim(), secretRef: draft.splunkSecretRef.trim() } } : {}),
+        ...(draft.githubEnabled ? { github: { repo: draft.githubRepo.trim(), secretRef: draft.githubSecretRef.trim() } } : {}),
+        ...(draft.azureDevOpsEnabled ? { azureDevOps: { organization: draft.azureOrganization.trim(), project: draft.azureProject.trim(), pipelineIds: splitValues(draft.azurePipelineIds).map(Number).filter(Number.isInteger), secretRef: draft.azureSecretRef.trim() } } : {}),
       },
       knowledge: { runbookUrls: splitValues(draft.runbookUrls) }, notifications: { channels }, enabled: draft.enabled,
     };
