@@ -11,19 +11,22 @@ import { PageStateComponent } from '../../../shared/page-state/page-state';
 interface EnvironmentDraft {
   name: string; baseUrl: string; healthPath: string; metricsPath: string; springBootAdminName: string;
   metricName: string; anomalyTag: string; errorThreshold: number; windowSeconds: number;
-  splunkEnabled: boolean; githubEnabled: boolean; azureDevOpsEnabled: boolean;
+  splunkEnabled: boolean; githubEnabled: boolean; azureDevOpsEnabled: boolean; lokiEnabled: boolean; prometheusEnabled: boolean;
   splunkIndex: string; splunkSearchFilter: string; splunkSecretRef: string;
   githubRepo: string; githubSecretRef: string;
   azureOrganization: string; azureProject: string; azurePipelineIds: string; azureSecretRef: string;
+  lokiUrl: string; lokiQuery: string; lokiSecretRef: string;
+  prometheusUrl: string; prometheusQuery: string; prometheusSecretRef: string;
   runbookUrls: string; emailTarget: string; teamsTarget: string; enabled: boolean;
 }
 
 const emptyEnvironmentDraft = (): EnvironmentDraft => ({
   name: '', baseUrl: '', healthPath: '/actuator/health', metricsPath: '/actuator/prometheus', springBootAdminName: '',
   metricName: 'logback.events', anomalyTag: 'level:error', errorThreshold: 3, windowSeconds: 120,
-  splunkEnabled: false, githubEnabled: false, azureDevOpsEnabled: false,
+  splunkEnabled: false, githubEnabled: false, azureDevOpsEnabled: false, lokiEnabled: false, prometheusEnabled: false,
   splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '', githubRepo: '', githubSecretRef: '',
   azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '', runbookUrls: '',
+  lokiUrl: '', lokiQuery: '', lokiSecretRef: '', prometheusUrl: '', prometheusQuery: '', prometheusSecretRef: '',
   emailTarget: '', teamsTarget: '', enabled: true,
 });
 
@@ -74,6 +77,14 @@ export class ApplicationListPage {
     min(schema.errorThreshold, 1, { message: 'Threshold must be at least 1.' });
     min(schema.windowSeconds, 1, { message: 'Window must be at least 1 second.' });
     pattern(schema.azurePipelineIds, /^\s*(?:\d+(?:\s*,\s*\d+)*)?\s*$/, { message: 'Enter pipeline IDs as comma-separated whole numbers.' });
+    required(schema.lokiUrl, { message: 'Loki URL is required.', when: ({ valueOf }) => valueOf(schema.lokiEnabled) });
+    pattern(schema.lokiUrl, /^https?:\/\/[^\s]+$/i, { message: 'Enter a valid HTTP or HTTPS URL.', when: ({ valueOf }) => valueOf(schema.lokiEnabled) });
+    required(schema.lokiQuery, { message: 'Loki query is required.', when: ({ valueOf }) => valueOf(schema.lokiEnabled) });
+    required(schema.lokiSecretRef, { message: 'Secret reference is required.', when: ({ valueOf }) => valueOf(schema.lokiEnabled) });
+    required(schema.prometheusUrl, { message: 'Prometheus URL is required.', when: ({ valueOf }) => valueOf(schema.prometheusEnabled) });
+    pattern(schema.prometheusUrl, /^https?:\/\/[^\s]+$/i, { message: 'Enter a valid HTTP or HTTPS URL.', when: ({ valueOf }) => valueOf(schema.prometheusEnabled) });
+    required(schema.prometheusQuery, { message: 'Prometheus query is required.', when: ({ valueOf }) => valueOf(schema.prometheusEnabled) });
+    required(schema.prometheusSecretRef, { message: 'Secret reference is required.', when: ({ valueOf }) => valueOf(schema.prometheusEnabled) });
   });
   protected readonly applicationModel = signal<ApplicationWriteInput>({
     name: '',
@@ -247,6 +258,8 @@ export class ApplicationListPage {
     const splunk = environment.sources.splunk;
     const github = environment.sources.github;
     const azureDevOps = environment.sources.azureDevOps;
+    const loki = environment.sources.loki;
+    const prometheus = environment.sources.prometheus;
     return {
       ...emptyEnvironmentDraft(), name: environment.name, baseUrl: environment.baseUrl,
       healthPath: environment.healthPath, metricsPath: environment.metricsPath,
@@ -254,31 +267,38 @@ export class ApplicationListPage {
       anomalyTag: environment.anomaly.tag, errorThreshold: environment.anomaly.errorThreshold,
       windowSeconds: environment.anomaly.windowSeconds,
       splunkEnabled: !!splunk, githubEnabled: !!github, azureDevOpsEnabled: !!azureDevOps,
+      lokiEnabled: !!loki, prometheusEnabled: !!prometheus,
       splunkIndex: splunk?.index ?? '', splunkSearchFilter: splunk?.searchFilter ?? '', splunkSecretRef: splunk?.secretRef ?? '',
       githubRepo: github?.repo ?? '', githubSecretRef: github?.secretRef ?? '',
       azureOrganization: azureDevOps?.organization ?? '', azureProject: azureDevOps?.project ?? '',
       azurePipelineIds: azureDevOps?.pipelineIds.join(', ') ?? '', azureSecretRef: azureDevOps?.secretRef ?? '',
+      lokiUrl: loki?.url ?? '', lokiQuery: loki?.query ?? '', lokiSecretRef: loki?.secretRef ?? '',
+      prometheusUrl: prometheus?.url ?? '', prometheusQuery: prometheus?.query ?? '', prometheusSecretRef: prometheus?.secretRef ?? '',
       runbookUrls: environment.knowledge.runbookUrls.join('\n'),
       emailTarget: channels.find((channel) => channel.type === 'EMAIL')?.target ?? '',
       teamsTarget: channels.find((channel) => channel.type === 'TEAMS')?.target ?? '', enabled: environment.enabled,
     };
   }
 
-  protected addDataSource(source: 'splunk' | 'github' | 'azureDevOps'): void {
+  protected addDataSource(source: 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus'): void {
     this.environmentModel.update((draft) => ({
       ...draft,
       ...(source === 'splunk' ? { splunkEnabled: true } : {}),
       ...(source === 'github' ? { githubEnabled: true } : {}),
       ...(source === 'azureDevOps' ? { azureDevOpsEnabled: true } : {}),
+      ...(source === 'loki' ? { lokiEnabled: true } : {}),
+      ...(source === 'prometheus' ? { prometheusEnabled: true } : {}),
     }));
   }
 
-  protected removeDataSource(source: 'splunk' | 'github' | 'azureDevOps'): void {
+  protected removeDataSource(source: 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus'): void {
     this.environmentModel.update((draft) => ({
       ...draft,
       ...(source === 'splunk' ? { splunkEnabled: false, splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '' } : {}),
       ...(source === 'github' ? { githubEnabled: false, githubRepo: '', githubSecretRef: '' } : {}),
       ...(source === 'azureDevOps' ? { azureDevOpsEnabled: false, azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '' } : {}),
+      ...(source === 'loki' ? { lokiEnabled: false, lokiUrl: '', lokiQuery: '', lokiSecretRef: '' } : {}),
+      ...(source === 'prometheus' ? { prometheusEnabled: false, prometheusUrl: '', prometheusQuery: '', prometheusSecretRef: '' } : {}),
     }));
   }
 
@@ -295,6 +315,8 @@ export class ApplicationListPage {
         ...(draft.splunkEnabled ? { splunk: { index: draft.splunkIndex.trim(), searchFilter: draft.splunkSearchFilter.trim(), secretRef: draft.splunkSecretRef.trim() } } : {}),
         ...(draft.githubEnabled ? { github: { repo: draft.githubRepo.trim(), secretRef: draft.githubSecretRef.trim() } } : {}),
         ...(draft.azureDevOpsEnabled ? { azureDevOps: { organization: draft.azureOrganization.trim(), project: draft.azureProject.trim(), pipelineIds: splitValues(draft.azurePipelineIds).map(Number).filter(Number.isInteger), secretRef: draft.azureSecretRef.trim() } } : {}),
+        ...(draft.lokiEnabled ? { loki: { url: draft.lokiUrl.trim(), query: draft.lokiQuery.trim(), secretRef: draft.lokiSecretRef.trim() } } : {}),
+        ...(draft.prometheusEnabled ? { prometheus: { url: draft.prometheusUrl.trim(), query: draft.prometheusQuery.trim(), secretRef: draft.prometheusSecretRef.trim() } } : {}),
       },
       knowledge: { runbookUrls: splitValues(draft.runbookUrls) }, notifications: { channels }, enabled: draft.enabled,
     };

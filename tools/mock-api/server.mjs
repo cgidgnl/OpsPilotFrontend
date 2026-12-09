@@ -205,7 +205,7 @@ function validateEnvironmentInput(body, response) {
     fieldErrors.push({ field: 'anomaly', code: 'INVALID_ANOMALY', message: 'Metric name, tag, positive error threshold, and positive window seconds are required.' });
   }
   const sources = body.sources;
-  const allowedSourceTypes = new Set(['splunk', 'github', 'azureDevOps']);
+  const allowedSourceTypes = new Set(['splunk', 'github', 'azureDevOps', 'loki', 'prometheus']);
   if (!sources || typeof sources !== 'object' || Array.isArray(sources)) {
     fieldErrors.push({ field: 'sources', code: 'INVALID_SOURCES', message: 'Sources must be an object containing supported source configurations.' });
   } else {
@@ -221,11 +221,20 @@ function validateEnvironmentInput(body, response) {
       }
       const requiredFields = source === 'splunk' ? ['index', 'searchFilter', 'secretRef']
         : source === 'github' ? ['repo', 'secretRef']
-          : ['organization', 'project', 'secretRef', 'pipelineIds'];
+          : source === 'azureDevOps' ? ['organization', 'project', 'secretRef', 'pipelineIds']
+            : ['url', 'query', 'secretRef'];
       for (const field of requiredFields) {
         if (field === 'pipelineIds') continue;
         if (typeof config[field] !== 'string' || !config[field].trim()) {
           fieldErrors.push({ field: `sources.${source}.${field}`, code: 'REQUIRED', message: `${field} is required when ${source} is configured.` });
+        }
+      }
+      if (['loki', 'prometheus'].includes(source)) {
+        try {
+          const url = new URL(config.url);
+          if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid URL scheme');
+        } catch {
+          fieldErrors.push({ field: `sources.${source}.url`, code: 'INVALID_URL', message: `${source} URL must use HTTP or HTTPS.` });
         }
       }
     }
@@ -255,7 +264,8 @@ function validateEnvironmentInput(body, response) {
     sources: Object.fromEntries(Object.entries(sources).filter(([source]) => allowedSourceTypes.has(source)).map(([source, config]) => {
       if (source === 'splunk') return [source, { index: config.index.trim(), searchFilter: config.searchFilter.trim(), secretRef: config.secretRef.trim() }];
       if (source === 'github') return [source, { repo: config.repo.trim(), secretRef: config.secretRef.trim() }];
-      return [source, { organization: config.organization.trim(), project: config.project.trim(), pipelineIds: config.pipelineIds, secretRef: config.secretRef.trim() }];
+      if (source === 'azureDevOps') return [source, { organization: config.organization.trim(), project: config.project.trim(), pipelineIds: config.pipelineIds, secretRef: config.secretRef.trim() }];
+      return [source, { url: config.url.trim(), query: config.query.trim(), secretRef: config.secretRef.trim() }];
     })),
     knowledge: { runbookUrls: body.knowledge.runbookUrls.map((url) => url.trim()) },
     notifications: { channels: body.notifications.channels.map((channel) => ({ type: channel.type, target: channel.target.trim() })) },

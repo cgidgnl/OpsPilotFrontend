@@ -28,7 +28,7 @@ Integrations/configuration, chat, notifications, and feedback remain outside the
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
 - Application mutations accept `name`, `description`, `ownerTeam`, and `runbookUrl`. The API generates a unique UUID `id` and `createdAt`; callers cannot supply or edit either field. Duplicate application names return `409`.
 - Application environment configurations are managed under `/applications/{applicationId}/environments`. Create and update requests include endpoint paths, anomaly thresholds, Splunk/GitHub/Azure DevOps references, runbooks, notification targets, and enabled state. The API generates `environmentId`; names must be unique within an application. Only secret references are accepted; never send secret values to the browser or mock API.
-- Source connector settings inside an environment are optional. The frontend can add, edit, or remove Splunk, GitHub, and Azure DevOps configuration; saving the environment persists the connector changes.
+- Source connector settings inside an environment are optional. The frontend can add, edit, or remove Splunk, GitHub, Azure DevOps, Loki, and Prometheus configuration; saving the environment persists the connector changes.
 - Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the POC role UI and is not production authorization.
 - List pagination uses an opaque cursor. The client returns the next cursor unchanged and does not construct it.
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.

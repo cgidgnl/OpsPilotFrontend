@@ -208,6 +208,20 @@
                 <label><span>Secret reference</span><input type="text" placeholder="vault:azdo-readonly" [formField]="environmentForm.azureSecretRef" /></label>
               </div></div>
               } @else { <button class="secondary-action source-add-action" type="button" (click)="addDataSource('azureDevOps')">Add Azure DevOps source</button> }
+              @if (environmentModel().lokiEnabled) {
+              <div class="environment-source-group"><div class="environment-source-heading"><h4>Loki</h4><button class="table-action table-action--danger" type="button" (click)="removeDataSource('loki')">Delete source</button></div><div class="environment-form-grid">
+                <label><span>Loki URL</span><input type="url" placeholder="https://loki.example.com" [formField]="environmentForm.lokiUrl" />@if (environmentForm.lokiUrl().touched() && environmentForm.lokiUrl().invalid()) { <small class="field-error">{{ environmentForm.lokiUrl().errors()[0]?.message }}</small> }</label>
+                <label><span>Log query</span><input type="text" placeholder="{app=orders-service}" [formField]="environmentForm.lokiQuery" />@if (environmentForm.lokiQuery().touched() && environmentForm.lokiQuery().invalid()) { <small class="field-error">{{ environmentForm.lokiQuery().errors()[0]?.message }}</small> }</label>
+                <label><span>Secret reference</span><input type="text" placeholder="vault:loki-readonly" [formField]="environmentForm.lokiSecretRef" />@if (environmentForm.lokiSecretRef().touched() && environmentForm.lokiSecretRef().invalid()) { <small class="field-error">{{ environmentForm.lokiSecretRef().errors()[0]?.message }}</small> }</label>
+              </div></div>
+              } @else { <button class="secondary-action source-add-action" type="button" (click)="addDataSource('loki')">Add Loki source</button> }
+              @if (environmentModel().prometheusEnabled) {
+              <div class="environment-source-group"><div class="environment-source-heading"><h4>Prometheus</h4><button class="table-action table-action--danger" type="button" (click)="removeDataSource('prometheus')">Delete source</button></div><div class="environment-form-grid">
+                <label><span>Prometheus URL</span><input type="url" placeholder="https://prometheus.example.com" [formField]="environmentForm.prometheusUrl" />@if (environmentForm.prometheusUrl().touched() && environmentForm.prometheusUrl().invalid()) { <small class="field-error">{{ environmentForm.prometheusUrl().errors()[0]?.message }}</small> }</label>
+                <label><span>Metric query</span><input type="text" placeholder="up{application=orders-service}" [formField]="environmentForm.prometheusQuery" />@if (environmentForm.prometheusQuery().touched() && environmentForm.prometheusQuery().invalid()) { <small class="field-error">{{ environmentForm.prometheusQuery().errors()[0]?.message }}</small> }</label>
+                <label><span>Secret reference</span><input type="text" placeholder="vault:prometheus-readonly" [formField]="environmentForm.prometheusSecretRef" />@if (environmentForm.prometheusSecretRef().touched() && environmentForm.prometheusSecretRef().invalid()) { <small class="field-error">{{ environmentForm.prometheusSecretRef().errors()[0]?.message }}</small> }</label>
+              </div></div>
+              } @else { <button class="secondary-action source-add-action" type="button" (click)="addDataSource('prometheus')">Add Prometheus source</button> }
               <p class="environment-security-note">Use secret references only. Secret values are never stored or shown in the browser.</p>
             </section>
             <section class="environment-form-section">

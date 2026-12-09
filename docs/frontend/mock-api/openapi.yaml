@@ -683,6 +683,20 @@ components:
                 project: { type: string }
                 pipelineIds: { type: array, items: { type: integer, minimum: 0 } }
                 secretRef: { type: string, description: Secret reference only; never a secret value. }
+            loki:
+              type: object
+              required: [url, query, secretRef]
+              properties:
+                url: { type: string, format: uri }
+                query: { type: string }
+                secretRef: { type: string, description: Secret reference only; never a secret value. }
+            prometheus:
+              type: object
+              required: [url, query, secretRef]
+              properties:
+                url: { type: string, format: uri }
+                query: { type: string }
+                secretRef: { type: string, description: Secret reference only; never a secret value. }
         knowledge:
           type: object
           required: [runbookUrls]

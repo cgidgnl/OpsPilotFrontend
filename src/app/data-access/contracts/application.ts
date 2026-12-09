@@ -51,6 +51,8 @@ export interface ApplicationEnvironment {
     splunk?: { index: string; searchFilter: string; secretRef: string };
     github?: { repo: string; secretRef: string };
     azureDevOps?: { organization: string; project: string; pipelineIds: number[]; secretRef: string };
+    loki?: { url: string; query: string; secretRef: string };
+    prometheus?: { url: string; query: string; secretRef: string };
   };
   knowledge: { runbookUrls: string[] };
   notifications: { channels: Array<{ type: 'EMAIL' | 'TEAMS'; target: string }> };
