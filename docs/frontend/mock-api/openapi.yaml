@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OpsPilot AI Frontend Mock API
-  version: 0.4.0-draft
+  version: 0.5.0-draft
   description: >-
     Provisional frontend POC contract for overview, applications, environments,
     incident triage, incident detail, and human decision submission. This draft
@@ -201,6 +201,87 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+  /applications/{applicationId}/environments:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Environments]
+      operationId: listApplicationEnvironments
+      summary: List environment configurations for an application
+      responses:
+        '200':
+          description: Configured environments, including data source references and incident settings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ApplicationEnvironment' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Environments]
+      operationId: createApplicationEnvironment
+      summary: Add an environment configuration to an application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
+      responses:
+        '201':
+          description: Environment created with a generated environmentId.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationEnvironment' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: An environment with this name already exists for the application. }
+        '422': { description: Environment fields are invalid. }
+
+  /applications/{applicationId}/environments/{environmentId}:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: environmentId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Environments]
+      operationId: updateApplicationEnvironment
+      summary: Update an application's environment configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
+      responses:
+        '200':
+          description: Updated environment; environmentId is preserved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationEnvironment' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: An environment with this name already exists for the application. }
+        '422': { description: Environment fields are invalid. }
+    delete:
+      tags: [Environments]
+      operationId: deleteApplicationEnvironment
+      summary: Delete an environment from an application
+      responses:
+        '204': { description: Environment deleted. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /incidents:
     get:
@@ -494,7 +575,7 @@ components:
         deployedAt: { type: string, format: date-time }
     ApplicationSummary:
       type: object
-      required: [id, name, description, ownerTeam, runbookUrl, metrics, createdAt, criticality, healthStatus, environmentIds, openIncidentCount, lastTelemetryAt]
+      required: [id, name, description, ownerTeam, runbookUrl, metrics, environments, createdAt, criticality, healthStatus, environmentIds, openIncidentCount, lastTelemetryAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -507,6 +588,9 @@ components:
           maxItems: 30
           items:
             $ref: '#/components/schemas/ApplicationMetricRule'
+        environments:
+          type: array
+          items: { $ref: '#/components/schemas/ApplicationEnvironment' }
         createdAt: { type: string, format: date-time }
         criticality: { type: string, enum: [CRITICAL, HIGH, STANDARD] }
         healthStatus:
@@ -556,6 +640,74 @@ components:
         threshold: { type: number }
         unit: { type: string, maxLength: 24, example: ms }
         severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+    ApplicationEnvironmentWriteInput:
+      type: object
+      additionalProperties: false
+      required: [name, baseUrl, healthPath, metricsPath, springBootAdminName, anomaly, sources, knowledge, notifications, enabled]
+      properties:
+        name: { type: string, minLength: 1 }
+        baseUrl: { type: string, format: uri }
+        healthPath: { type: string, pattern: '^/' }
+        metricsPath: { type: string, pattern: '^/' }
+        springBootAdminName: { type: string }
+        anomaly:
+          type: object
+          required: [metricName, tag, errorThreshold, windowSeconds]
+          properties:
+            metricName: { type: string, minLength: 1 }
+            tag: { type: string }
+            errorThreshold: { type: number, minimum: 1 }
+            windowSeconds: { type: integer, minimum: 1 }
+        sources:
+          type: object
+          required: [splunk, github, azureDevOps]
+          properties:
+            splunk:
+              type: object
+              required: [index, searchFilter, secretRef]
+              properties:
+                index: { type: string }
+                searchFilter: { type: string }
+                secretRef: { type: string, description: Secret reference only; never a secret value. }
+            github:
+              type: object
+              required: [repo, secretRef]
+              properties:
+                repo: { type: string }
+                secretRef: { type: string, description: Secret reference only; never a secret value. }
+            azureDevOps:
+              type: object
+              required: [organization, project, pipelineIds, secretRef]
+              properties:
+                organization: { type: string }
+                project: { type: string }
+                pipelineIds: { type: array, items: { type: integer, minimum: 0 } }
+                secretRef: { type: string, description: Secret reference only; never a secret value. }
+        knowledge:
+          type: object
+          required: [runbookUrls]
+          properties:
+            runbookUrls: { type: array, items: { type: string, format: uri } }
+        notifications:
+          type: object
+          required: [channels]
+          properties:
+            channels:
+              type: array
+              items:
+                type: object
+                required: [type, target]
+                properties:
+                  type: { type: string, enum: [EMAIL, TEAMS] }
+                  target: { type: string, minLength: 1 }
+        enabled: { type: boolean }
+    ApplicationEnvironment:
+      allOf:
+        - $ref: '#/components/schemas/ApplicationEnvironmentWriteInput'
+        - type: object
+          required: [environmentId]
+          properties:
+            environmentId: { type: string }
     ApplicationList:
       type: object
       required: [generatedAt, items]
@@ -586,9 +738,9 @@ components:
       allOf:
         - $ref: '#/components/schemas/ApplicationSummary'
         - type: object
-          required: [environments, relatedIncidents]
+          required: [environmentSummaries, relatedIncidents]
           properties:
-            environments:
+            environmentSummaries:
               type: array
               items:
                 type: object

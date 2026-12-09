@@ -22,16 +22,108 @@
   },
   "environments": [
     {
-      "environmentId": "production",
-      "name": "Production",
-      "description": "Customer-facing workloads.",
-      "status": "DEGRADED"
+      "environmentId": "5446359e-cfa7-4085-8982-aeead884a976-production",
+      "name": "prod",
+      "baseUrl": "https://checkout-api.example.com",
+      "healthPath": "/actuator/health",
+      "metricsPath": "/actuator/prometheus",
+      "springBootAdminName": "checkout-api",
+      "anomaly": {
+        "metricName": "logback.events",
+        "tag": "level:error",
+        "errorThreshold": 3,
+        "windowSeconds": 120
+      },
+      "sources": {
+        "splunk": {
+          "index": "main",
+          "searchFilter": "source=\"*checkout-api.log\"",
+          "secretRef": "vault:splunk-readonly"
+        },
+        "github": {
+          "repo": "my-org/checkout-api",
+          "secretRef": "vault:github-readonly"
+        },
+        "azureDevOps": {
+          "organization": "my-org",
+          "project": "banking",
+          "pipelineIds": [
+            42,
+            57
+          ],
+          "secretRef": "vault:azdo-readonly"
+        }
+      },
+      "knowledge": {
+        "runbookUrls": [
+          "https://wiki.example.com/runbooks/checkout"
+        ]
+      },
+      "notifications": {
+        "channels": [
+          {
+            "type": "EMAIL",
+            "target": "commerce-platform@example.com"
+          },
+          {
+            "type": "TEAMS",
+            "target": "commerce-platform-oncall"
+          }
+        ]
+      },
+      "enabled": true
     },
     {
-      "environmentId": "staging",
-      "name": "Staging",
-      "description": "Pre-release validation workloads.",
-      "status": "ACTIVE"
+      "environmentId": "5446359e-cfa7-4085-8982-aeead884a976-staging",
+      "name": "staging",
+      "baseUrl": "https://checkout-api.staging.example.com",
+      "healthPath": "/actuator/health",
+      "metricsPath": "/actuator/prometheus",
+      "springBootAdminName": "checkout-api",
+      "anomaly": {
+        "metricName": "logback.events",
+        "tag": "level:error",
+        "errorThreshold": 3,
+        "windowSeconds": 120
+      },
+      "sources": {
+        "splunk": {
+          "index": "main",
+          "searchFilter": "source=\"*checkout-api.log\"",
+          "secretRef": "vault:splunk-readonly"
+        },
+        "github": {
+          "repo": "my-org/checkout-api",
+          "secretRef": "vault:github-readonly"
+        },
+        "azureDevOps": {
+          "organization": "my-org",
+          "project": "banking",
+          "pipelineIds": [
+            42,
+            57
+          ],
+          "secretRef": "vault:azdo-readonly"
+        }
+      },
+      "knowledge": {
+        "runbookUrls": [
+          "https://wiki.example.com/runbooks/checkout"
+        ]
+      },
+      "notifications": {
+        "channels": [
+          {
+            "type": "EMAIL",
+            "target": "commerce-platform@example.com"
+          },
+          {
+            "type": "TEAMS",
+            "target": "commerce-platform-oncall"
+          }
+        ]
+      },
+      "enabled": true
     }
   ],
   "relatedIncidents": [
@@ -58,6 +150,20 @@
       "threshold": 5,
       "unit": "%",
       "severity": "CRITICAL"
+    }
+  ],
+  "environmentSummaries": [
+    {
+      "environmentId": "production",
+      "name": "Production",
+      "description": "Customer-facing workloads.",
+      "status": "DEGRADED"
+    },
+    {
+      "environmentId": "staging",
+      "name": "Staging",
+      "description": "Pre-release validation workloads.",
+      "status": "ACTIVE"
     }
   ]
 }

@@ -32,7 +32,10 @@ const fixtures = Object.fromEntries(
 
 const decisionsByIncident = new Map();
 const idempotencyRecords = new Map();
-const applicationsById = new Map(fixtures.applications.items.map((application) => [application.id, application]));
+const applicationsById = new Map(fixtures.applications.items.map((application) => [
+  application.id,
+  { ...application, environments: application.environments ?? [] },
+]));
 let nextDecisionNumber = 1;
 
 function setCorsHeaders(request, response) {
@@ -170,6 +173,156 @@ function validateApplicationInput(body, response) {
   };
 }
 
+function validateEnvironmentInput(body, response) {
+  const fieldErrors = [];
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    sendError(response, 400, 'INVALID_BODY', 'Request body must be a JSON object.');
+    return null;
+  }
+  const allowedFields = new Set(['name', 'baseUrl', 'healthPath', 'metricsPath', 'springBootAdminName', 'anomaly', 'sources', 'knowledge', 'notifications', 'enabled']);
+  for (const field of Object.keys(body)) {
+    if (!allowedFields.has(field)) fieldErrors.push({ field, code: 'READ_ONLY_OR_UNKNOWN_FIELD', message: `${field} cannot be supplied.` });
+  }
+  const requiredText = ['name', 'baseUrl', 'healthPath', 'metricsPath', 'springBootAdminName'];
+  for (const field of requiredText) {
+    if (typeof body[field] !== 'string' || (field !== 'springBootAdminName' && body[field].trim().length === 0)) {
+      fieldErrors.push({ field, code: 'REQUIRED', message: `${field} must be a string${field === 'springBootAdminName' ? '.' : ' and cannot be empty.'}` });
+    }
+  }
+  try {
+    const url = new URL(body.baseUrl);
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid URL scheme');
+  } catch {
+    fieldErrors.push({ field: 'baseUrl', code: 'INVALID_URL', message: 'Enter a valid HTTP or HTTPS base URL.' });
+  }
+  for (const field of ['healthPath', 'metricsPath']) {
+    if (typeof body[field] === 'string' && !body[field].startsWith('/')) {
+      fieldErrors.push({ field, code: 'INVALID_PATH', message: 'Endpoint paths must start with a slash.' });
+    }
+  }
+  const anomaly = body.anomaly;
+  if (!anomaly || typeof anomaly !== 'object' || typeof anomaly.metricName !== 'string' || !anomaly.metricName.trim() || typeof anomaly.tag !== 'string' || !Number.isFinite(anomaly.errorThreshold) || anomaly.errorThreshold < 1 || !Number.isInteger(anomaly.windowSeconds) || anomaly.windowSeconds < 1) {
+    fieldErrors.push({ field: 'anomaly', code: 'INVALID_ANOMALY', message: 'Metric name, tag, positive error threshold, and positive window seconds are required.' });
+  }
+  const sources = body.sources;
+  for (const source of ['splunk', 'github', 'azureDevOps']) {
+    if (!sources || !sources[source] || typeof sources[source] !== 'object') {
+      fieldErrors.push({ field: `sources.${source}`, code: 'INVALID_SOURCE', message: `The ${source} source settings are required.` });
+    }
+  }
+  if (sources?.azureDevOps && (!Array.isArray(sources.azureDevOps.pipelineIds) || sources.azureDevOps.pipelineIds.some((id) => !Number.isInteger(id) || id < 0))) {
+    fieldErrors.push({ field: 'sources.azureDevOps.pipelineIds', code: 'INVALID_PIPELINES', message: 'Pipeline IDs must be non-negative integers.' });
+  }
+  if (!body.knowledge || !Array.isArray(body.knowledge.runbookUrls) || body.knowledge.runbookUrls.some((url) => typeof url !== 'string')) {
+    fieldErrors.push({ field: 'knowledge.runbookUrls', code: 'INVALID_RUNBOOKS', message: 'Runbook URLs must be provided as a list of strings.' });
+  }
+  const validChannelTypes = new Set(['EMAIL', 'TEAMS']);
+  if (!body.notifications || !Array.isArray(body.notifications.channels) || body.notifications.channels.some((channel) => !channel || typeof channel !== 'object' || !validChannelTypes.has(channel.type) || typeof channel.target !== 'string' || !channel.target.trim())) {
+    fieldErrors.push({ field: 'notifications.channels', code: 'INVALID_CHANNELS', message: 'Notification channels require EMAIL or TEAMS and a target.' });
+  }
+  if (typeof body.enabled !== 'boolean') {
+    fieldErrors.push({ field: 'enabled', code: 'INVALID_ENABLED', message: 'Enabled must be a boolean.' });
+  }
+  if (fieldErrors.length) {
+    sendJson(response, 422, { code: 'VALIDATION_FAILED', message: 'Review the environment fields and try again.', traceId: 'trace-mock-environment-validation', fieldErrors });
+    return null;
+  }
+
+  return {
+    name: body.name.trim(), baseUrl: body.baseUrl.trim(), healthPath: body.healthPath.trim(),
+    metricsPath: body.metricsPath.trim(), springBootAdminName: body.springBootAdminName.trim(),
+    anomaly: { metricName: anomaly.metricName.trim(), tag: anomaly.tag.trim(), errorThreshold: anomaly.errorThreshold, windowSeconds: anomaly.windowSeconds },
+    sources: {
+      splunk: { index: body.sources.splunk.index ?? '', searchFilter: body.sources.splunk.searchFilter ?? '', secretRef: body.sources.splunk.secretRef ?? '' },
+      github: { repo: body.sources.github.repo ?? '', secretRef: body.sources.github.secretRef ?? '' },
+      azureDevOps: { organization: body.sources.azureDevOps.organization ?? '', project: body.sources.azureDevOps.project ?? '', pipelineIds: body.sources.azureDevOps.pipelineIds, secretRef: body.sources.azureDevOps.secretRef ?? '' },
+    },
+    knowledge: { runbookUrls: body.knowledge.runbookUrls.map((url) => url.trim()) },
+    notifications: { channels: body.notifications.channels.map((channel) => ({ type: channel.type, target: channel.target.trim() })) },
+    enabled: body.enabled,
+  };
+}
+
+function hasDuplicateEnvironmentName(application, name, exceptId = null) {
+  return application.environments.some((environment) => environment.environmentId !== exceptId && environment.name.toLowerCase() === name.toLowerCase());
+}
+
+function environmentKey(name) {
+  const key = name.trim().toLowerCase().replace(/\s+/g, '-');
+  return key === 'prod' ? 'production' : key;
+}
+
+function syncApplicationEnvironmentKeys(application, previousName, nextName) {
+  const previousKey = previousName ? environmentKey(previousName) : null;
+  const nextKey = environmentKey(nextName);
+  if (previousKey && previousKey !== nextKey && !application.environments.some((environment) => environmentKey(environment.name) === previousKey)) {
+    application.environmentIds = application.environmentIds.filter((id) => id !== previousKey);
+  }
+  if (!application.environmentIds.includes(nextKey)) application.environmentIds.push(nextKey);
+}
+
+function listEnvironments() {
+  const items = clone(fixtures.environments.items);
+  const knownIds = new Set(items.map((environment) => environment.environmentId));
+  for (const application of applicationsById.values()) {
+    for (const environment of application.environments) {
+      const environmentId = environmentKey(environment.name);
+      if (!knownIds.has(environmentId)) {
+        knownIds.add(environmentId);
+        items.push({ environmentId, name: environment.name, description: 'Application environment configuration.', applicationCount: 0, status: 'ACTIVE' });
+      }
+    }
+  }
+  for (const environment of items) {
+    environment.applicationCount = [...applicationsById.values()].filter((application) => application.environmentIds.includes(environment.environmentId)).length;
+  }
+  return { items };
+}
+
+async function createApplicationEnvironment(request, response, applicationId) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const application = applicationsById.get(applicationId);
+  if (!application) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+  const input = validateEnvironmentInput(await readJsonBody(request), response);
+  if (!input) return;
+  if (hasDuplicateEnvironmentName(application, input.name)) return sendError(response, 409, 'ENVIRONMENT_NAME_EXISTS', 'An environment with this name already exists for the application.');
+  const environment = { environmentId: randomUUID(), ...input };
+  application.environments.push(environment);
+  syncApplicationEnvironmentKeys(application, null, environment.name);
+  sendJson(response, 201, environment);
+}
+
+async function updateApplicationEnvironment(request, response, applicationId, environmentId) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const application = applicationsById.get(applicationId);
+  if (!application) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+  const index = application.environments.findIndex((environment) => environment.environmentId === environmentId);
+  if (index < 0) return sendError(response, 404, 'NOT_FOUND', 'Environment was not found for this application.');
+  const input = validateEnvironmentInput(await readJsonBody(request), response);
+  if (!input) return;
+  if (hasDuplicateEnvironmentName(application, input.name, environmentId)) return sendError(response, 409, 'ENVIRONMENT_NAME_EXISTS', 'An environment with this name already exists for the application.');
+  const environment = { environmentId, ...input };
+  const previousName = application.environments[index].name;
+  application.environments[index] = environment;
+  syncApplicationEnvironmentKeys(application, previousName, environment.name);
+  sendJson(response, 200, environment);
+}
+
+function deleteApplicationEnvironment(request, response, applicationId, environmentId) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const application = applicationsById.get(applicationId);
+  if (!application) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+  const index = application.environments.findIndex((environment) => environment.environmentId === environmentId);
+  if (index < 0) return sendError(response, 404, 'NOT_FOUND', 'Environment was not found for this application.');
+  const [removed] = application.environments.splice(index, 1);
+  const key = environmentKey(removed.name);
+  if (!application.environments.some((environment) => environmentKey(environment.name) === key)) {
+    application.environmentIds = application.environmentIds.filter((id) => id !== key);
+  }
+  response.writeHead(204);
+  response.end();
+}
+
 function hasDuplicateApplicationName(name, exceptId = null) {
   const normalizedName = name.toLowerCase();
   return [...applicationsById.values()].some(
@@ -193,6 +346,7 @@ async function createApplication(request, response) {
     createdAt,
     criticality: 'STANDARD',
     healthStatus: 'UNAVAILABLE',
+    environments: [],
     environmentIds: [],
     openIncidentCount: 0,
     lastTelemetryAt: null,
@@ -390,7 +544,7 @@ function getApplicationDetail(applicationId) {
     return null;
   }
 
-  const environments = fixtures.environments.items
+  const environmentSummaries = fixtures.environments.items
     .filter((environment) => environment.applicationIds?.includes(applicationId) ?? application.environmentIds.includes(environment.environmentId))
     .map(({ environmentId, name, description, status }) => ({ environmentId, name, description, status }));
   const relatedIncidents = fixtures.incidents.items
@@ -404,7 +558,7 @@ function getApplicationDetail(applicationId) {
       updatedAt,
     }));
 
-  return { ...clone(application), environments, relatedIncidents };
+  return { ...clone(application), environmentSummaries, relatedIncidents };
 }
 
 function getIncidentDetail(incidentId, mockRole = 'engineer') {
@@ -515,8 +669,33 @@ async function handleRequest(request, response) {
 
   if (request.method === 'GET' && pathname === '/api/v1/environments') {
     if (applyReadMockError(request, response)) return;
-    sendJson(response, 200, clone(fixtures.environments));
+    sendJson(response, 200, listEnvironments());
     return;
+  }
+
+  const applicationEnvironmentMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)\/environments(?:\/([^/]+))?$/);
+  if (applicationEnvironmentMatch) {
+    const applicationId = decodeURIComponent(applicationEnvironmentMatch[1]);
+    const environmentId = applicationEnvironmentMatch[2] ? decodeURIComponent(applicationEnvironmentMatch[2]) : null;
+    const application = applicationsById.get(applicationId);
+    if (request.method === 'GET' && !environmentId) {
+      if (applyReadMockError(request, response)) return;
+      if (!application) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+      sendJson(response, 200, { items: clone(application.environments) });
+      return;
+    }
+    if (request.method === 'POST' && !environmentId) {
+      await createApplicationEnvironment(request, response, applicationId);
+      return;
+    }
+    if (request.method === 'PUT' && environmentId) {
+      await updateApplicationEnvironment(request, response, applicationId, environmentId);
+      return;
+    }
+    if (request.method === 'DELETE' && environmentId) {
+      deleteApplicationEnvironment(request, response, applicationId, environmentId);
+      return;
+    }
   }
 
   const applicationMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)$/);

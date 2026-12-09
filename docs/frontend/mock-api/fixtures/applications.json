@@ -38,6 +38,112 @@
           "unit": "%",
           "severity": "CRITICAL"
         }
+      ],
+      "environments": [
+        {
+          "environmentId": "5446359e-cfa7-4085-8982-aeead884a976-production",
+          "name": "prod",
+          "baseUrl": "https://checkout-api.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "checkout-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*checkout-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/checkout-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/checkout"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "commerce-platform@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "commerce-platform-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        },
+        {
+          "environmentId": "5446359e-cfa7-4085-8982-aeead884a976-staging",
+          "name": "staging",
+          "baseUrl": "https://checkout-api.staging.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "checkout-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*checkout-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/checkout-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/checkout"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "commerce-platform@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "commerce-platform-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        }
       ]
     },
     {
@@ -71,6 +177,164 @@
           "unit": "%",
           "severity": "HIGH"
         }
+      ],
+      "environments": [
+        {
+          "environmentId": "82a74be7-f22f-4a72-95e4-87f67dbe9f1a-production",
+          "name": "prod",
+          "baseUrl": "https://inventory-api.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "inventory-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*inventory-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/inventory-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/inventory"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "supply-systems@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "supply-systems-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        },
+        {
+          "environmentId": "82a74be7-f22f-4a72-95e4-87f67dbe9f1a-staging",
+          "name": "staging",
+          "baseUrl": "https://inventory-api.staging.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "inventory-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*inventory-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/inventory-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/inventory"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "supply-systems@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "supply-systems-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        },
+        {
+          "environmentId": "82a74be7-f22f-4a72-95e4-87f67dbe9f1a-development",
+          "name": "development",
+          "baseUrl": "https://inventory-api.development.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "inventory-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*inventory-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/inventory-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/inventory"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "supply-systems@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "supply-systems-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        }
       ]
     },
     {
@@ -103,6 +367,112 @@
           "unit": "%",
           "severity": "HIGH"
         }
+      ],
+      "environments": [
+        {
+          "environmentId": "a0cc2cc1-eae9-4b55-a284-2bb506cc0a4b-production",
+          "name": "prod",
+          "baseUrl": "https://identity-service.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "identity-service",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*identity-service.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/identity-service",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/identity"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "core-services@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "core-services-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        },
+        {
+          "environmentId": "a0cc2cc1-eae9-4b55-a284-2bb506cc0a4b-staging",
+          "name": "staging",
+          "baseUrl": "https://identity-service.staging.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "identity-service",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*identity-service.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/identity-service",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/identity"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "core-services@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "core-services-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        }
       ]
     },
     {
@@ -134,6 +504,112 @@
           "threshold": 1000,
           "unit": "ms",
           "severity": "MEDIUM"
+        }
+      ],
+      "environments": [
+        {
+          "environmentId": "f4c52920-70cc-43fa-9ae9-13ba147bc9c5-staging",
+          "name": "staging",
+          "baseUrl": "https://catalog-api.staging.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "catalog-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*catalog-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/catalog-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/catalog"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "commerce-platform@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "commerce-platform-oncall"
+              }
+            ]
+          },
+          "enabled": true
+        },
+        {
+          "environmentId": "f4c52920-70cc-43fa-9ae9-13ba147bc9c5-development",
+          "name": "development",
+          "baseUrl": "https://catalog-api.development.example.com",
+          "healthPath": "/actuator/health",
+          "metricsPath": "/actuator/prometheus",
+          "springBootAdminName": "catalog-api",
+          "anomaly": {
+            "metricName": "logback.events",
+            "tag": "level:error",
+            "errorThreshold": 3,
+            "windowSeconds": 120
+          },
+          "sources": {
+            "splunk": {
+              "index": "main",
+              "searchFilter": "source=\"*catalog-api.log\"",
+              "secretRef": "vault:splunk-readonly"
+            },
+            "github": {
+              "repo": "my-org/catalog-api",
+              "secretRef": "vault:github-readonly"
+            },
+            "azureDevOps": {
+              "organization": "my-org",
+              "project": "banking",
+              "pipelineIds": [
+                42,
+                57
+              ],
+              "secretRef": "vault:azdo-readonly"
+            }
+          },
+          "knowledge": {
+            "runbookUrls": [
+              "https://wiki.example.com/runbooks/catalog"
+            ]
+          },
+          "notifications": {
+            "channels": [
+              {
+                "type": "EMAIL",
+                "target": "commerce-platform@example.com"
+              },
+              {
+                "type": "TEAMS",
+                "target": "commerce-platform-oncall"
+              }
+            ]
+          },
+          "enabled": true
         }
       ]
     }

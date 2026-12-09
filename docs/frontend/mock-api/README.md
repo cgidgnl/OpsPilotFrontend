@@ -27,6 +27,7 @@ Integrations/configuration, chat, notifications, and feedback remain outside the
 - The Angular POC currently targets `http://127.0.0.1:4301/api/v1`; replace this development constant with deployment configuration before production.
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
 - Application mutations accept `name`, `description`, `ownerTeam`, and `runbookUrl`. The API generates a unique UUID `id` and `createdAt`; callers cannot supply or edit either field. Duplicate application names return `409`.
+- Application environment configurations are managed under `/applications/{applicationId}/environments`. Create and update requests include endpoint paths, anomaly thresholds, Splunk/GitHub/Azure DevOps references, runbooks, notification targets, and enabled state. The API generates `environmentId`; names must be unique within an application. Only secret references are accepted; never send secret values to the browser or mock API.
 - Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the POC role UI and is not production authorization.
 - List pagination uses an opaque cursor. The client returns the next cursor unchanged and does not construct it.
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.
@@ -105,3 +106,7 @@ The form and POST request contain editable metadata only; there is no ID field:
 ```
 
 Each metric condition defines a metric key, comparison operator, threshold, unit, and incident severity. The mock API stores this configuration with the application. Its fixtures illustrate how the platform can use these conditions when telemetry breaches a threshold; the local mock does not ingest telemetry or generate incidents from live measurements. The mock API returns the metadata with a generated UUID `id`, generated `createdAt`, and POC defaults for health and environments. Editing preserves `id` and `createdAt`; deleting removes the record from the current mock server process.
+
+### Application environment configuration
+
+Use the per-application environment endpoints to list, add, update, and delete configurations. A write request follows the environment shape supplied by the UI and omits the generated `environmentId`. Changes remain in mock-server memory until restart. The UI stores vault references as strings; it does not collect or return credential values.

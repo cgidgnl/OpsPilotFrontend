@@ -41,10 +41,10 @@
       <section class="data-panel" aria-labelledby="application-environments-title">
         <div class="data-panel-heading">
           <div><p class="panel-eyebrow">DEPLOYMENT SCOPE</p><h2 id="application-environments-title">Environments</h2></div>
-          <span class="panel-count">{{ app.environments.length }}</span>
+          <span class="panel-count">{{ app.environmentSummaries.length }}</span>
         </div>
         <ul class="detail-environment-list">
-          @for (environment of app.environments; track environment.environmentId) {
+          @for (environment of app.environmentSummaries; track environment.environmentId) {
             <li>
               <div><strong>{{ environment.name }}</strong><span>{{ environment.description }}</span></div>
               <span [class]="'status-pill status-pill--' + environment.status.toLowerCase()">{{ environment.status }}</span>

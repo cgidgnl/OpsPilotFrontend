@@ -126,6 +126,102 @@
     </div>
   }
 
+  @if (environmentTarget(); as application) {
+    <div class="drawer-layer">
+      <button class="drawer-backdrop" type="button" aria-label="Close environment manager" (click)="closeEnvironments()"></button>
+      <aside class="application-drawer environment-drawer" role="dialog" aria-modal="true" aria-labelledby="environment-drawer-title">
+        <header class="drawer-heading">
+          <div>
+            <p class="panel-eyebrow">{{ application.name }}</p>
+            <h2 id="environment-drawer-title">{{ environmentEditorOpen() ? (editingEnvironment() ? 'Update environment' : 'Add environment') : 'Environments' }}</h2>
+            @if (!environmentEditorOpen()) { <p>Configure endpoints, anomaly detection, data sources, and notifications for this application.</p> }
+          </div>
+          <button class="drawer-close" type="button" aria-label="Close" [disabled]="environmentSubmitting()" (click)="closeEnvironments()">×</button>
+        </header>
+
+        @if (environmentError()) { <p class="action-error" role="alert">{{ environmentError() }}</p> }
+
+        @if (!environmentEditorOpen()) {
+          <div class="environment-list-heading">
+            <p>{{ environmentEntries().length }} configured environments</p>
+            <button class="primary-action" type="button" (click)="openEnvironmentForm()">Add environment</button>
+          </div>
+          @if (environmentEntries().length === 0) {
+            <div class="environment-empty"><strong>No environments configured</strong><span>Add one to set endpoints and incident detection settings.</span></div>
+          }
+          @for (environment of environmentEntries(); track environment.environmentId) {
+            <article class="environment-item">
+              <div>
+                <div class="environment-item-title"><h3>{{ environment.name }}</h3><span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span></div>
+                <a class="environment-base-url" [href]="environment.baseUrl" target="_blank" rel="noopener noreferrer">{{ environment.baseUrl }}</a>
+                <p>{{ environment.anomaly.metricName }} {{ environment.anomaly.tag }}: {{ environment.anomaly.errorThreshold }} errors / {{ environment.anomaly.windowSeconds }}s</p>
+              </div>
+              <div class="row-actions">
+                <button class="table-action" type="button" (click)="openEnvironmentForm(environment)">Update</button>
+                <button class="table-action table-action--danger" type="button" [disabled]="environmentDeleting() === environment.environmentId" (click)="deleteEnvironment(environment)">Delete</button>
+              </div>
+            </article>
+          }
+        } @else {
+          <form class="environment-form" (submit)="saveEnvironment($event)">
+            <section class="environment-form-section">
+              <h3>Environment</h3>
+              <div class="environment-form-grid">
+                <label><span>Name</span><input type="text" placeholder="prod" [formField]="environmentForm.name" />@if (environmentForm.name().touched() && environmentForm.name().invalid()) { <small class="field-error">{{ environmentForm.name().errors()[0]?.message }}</small> }</label>
+                <label><span>Application base URL</span><input type="url" placeholder="https://orders.example.com" [formField]="environmentForm.baseUrl" />@if (environmentForm.baseUrl().touched() && environmentForm.baseUrl().invalid()) { <small class="field-error">{{ environmentForm.baseUrl().errors()[0]?.message }}</small> }</label>
+                <label><span>Health path</span><input type="text" [formField]="environmentForm.healthPath" />@if (environmentForm.healthPath().touched() && environmentForm.healthPath().invalid()) { <small class="field-error">{{ environmentForm.healthPath().errors()[0]?.message }}</small> }</label>
+                <label><span>Metrics path</span><input type="text" [formField]="environmentForm.metricsPath" />@if (environmentForm.metricsPath().touched() && environmentForm.metricsPath().invalid()) { <small class="field-error">{{ environmentForm.metricsPath().errors()[0]?.message }}</small> }</label>
+                <label><span>Spring Boot Admin name</span><input type="text" placeholder="orders-service" [formField]="environmentForm.springBootAdminName" /></label>
+                <label class="environment-enabled"><input type="checkbox" [formField]="environmentForm.enabled" /><span>Environment enabled</span></label>
+              </div>
+            </section>
+            <section class="environment-form-section">
+              <h3>Anomaly detection</h3>
+              <div class="environment-form-grid">
+                <label><span>Metric name</span><input type="text" placeholder="logback.events" [formField]="environmentForm.metricName" />@if (environmentForm.metricName().touched() && environmentForm.metricName().invalid()) { <small class="field-error">{{ environmentForm.metricName().errors()[0]?.message }}</small> }</label>
+                <label><span>Metric tag</span><input type="text" placeholder="level:error" [formField]="environmentForm.anomalyTag" /></label>
+                <label><span>Error threshold</span><input type="number" [formField]="environmentForm.errorThreshold" />@if (environmentForm.errorThreshold().touched() && environmentForm.errorThreshold().invalid()) { <small class="field-error">{{ environmentForm.errorThreshold().errors()[0]?.message }}</small> }</label>
+                <label><span>Window (seconds)</span><input type="number" [formField]="environmentForm.windowSeconds" />@if (environmentForm.windowSeconds().touched() && environmentForm.windowSeconds().invalid()) { <small class="field-error">{{ environmentForm.windowSeconds().errors()[0]?.message }}</small> }</label>
+              </div>
+            </section>
+            <section class="environment-form-section">
+              <h3>Data sources</h3>
+              <div class="environment-source-group"><h4>Splunk</h4><div class="environment-form-grid">
+                <label><span>Index</span><input type="text" [formField]="environmentForm.splunkIndex" /></label>
+                <label><span>Search filter</span><input type="text" [formField]="environmentForm.splunkSearchFilter" /></label>
+                <label><span>Secret reference</span><input type="text" placeholder="vault:splunk-readonly" [formField]="environmentForm.splunkSecretRef" /></label>
+              </div></div>
+              <div class="environment-source-group"><h4>GitHub</h4><div class="environment-form-grid">
+                <label><span>Repository</span><input type="text" placeholder="my-org/orders-service" [formField]="environmentForm.githubRepo" /></label>
+                <label><span>Secret reference</span><input type="text" placeholder="vault:github-readonly" [formField]="environmentForm.githubSecretRef" /></label>
+              </div></div>
+              <div class="environment-source-group"><h4>Azure DevOps</h4><div class="environment-form-grid">
+                <label><span>Organization</span><input type="text" [formField]="environmentForm.azureOrganization" /></label>
+                <label><span>Project</span><input type="text" [formField]="environmentForm.azureProject" /></label>
+                <label><span>Pipeline IDs</span><input type="text" placeholder="42, 57" [formField]="environmentForm.azurePipelineIds" /></label>
+                <label><span>Secret reference</span><input type="text" placeholder="vault:azdo-readonly" [formField]="environmentForm.azureSecretRef" /></label>
+              </div></div>
+              <p class="environment-security-note">Use secret references only. Secret values are never stored or shown in the browser.</p>
+            </section>
+            <section class="environment-form-section">
+              <h3>Knowledge and notifications</h3>
+              <div class="environment-form-grid">
+                <label class="environment-wide"><span>Runbook URLs (one per line)</span><textarea rows="3" placeholder="https://wiki.example/runbooks/orders" [formField]="environmentForm.runbookUrls"></textarea></label>
+                <label><span>Email notification target</span><input type="email" placeholder="orders-team@example.com" [formField]="environmentForm.emailTarget" /></label>
+                <label><span>Teams notification target</span><input type="text" placeholder="orders-oncall" [formField]="environmentForm.teamsTarget" /></label>
+              </div>
+            </section>
+            @if (environmentError()) { <p class="action-error form-error" role="alert">{{ environmentError() }}</p> }
+            <div class="form-actions">
+              <button class="secondary-action" type="button" [disabled]="environmentSubmitting()" (click)="closeEnvironmentForm()">Cancel</button>
+              <button class="primary-action" type="submit" [disabled]="environmentSubmitting()">{{ environmentSubmitting() ? 'Saving…' : editingEnvironment() ? 'Update environment' : 'Add environment' }}</button>
+            </div>
+          </form>
+        }
+      </aside>
+    </div>
+  }
+
   <section class="filter-panel" aria-label="Filter applications">
     <label class="filter-search">
       <span>Search applications</span>
@@ -201,7 +297,7 @@
                 </td>
                 <td><span [class]="'status-pill status-pill--' + application.healthStatus.toLowerCase()">{{ application.healthStatus }}</span></td>
                 <td>{{ application.criticality }}</td>
-                <td>{{ application.environmentIds.length }}</td>
+                <td>{{ application.environments.length }}</td>
                 <td>{{ application.openIncidentCount }}</td>
                 <td>
                   @if (application.lastTelemetryAt) {
@@ -210,6 +306,7 @@
                 </td>
                 @if (canManageApplications()) {
                   <td class="row-actions">
+                    <button class="table-action" type="button" (click)="openEnvironments(application)">Environments</button>
                     <button class="table-action" type="button" (click)="openEditForm(application)">Edit</button>
                     <button class="table-action table-action--danger" type="button" [disabled]="deleting()" (click)="requestDelete(application)">Delete</button>
                   </td>

@@ -7,6 +7,7 @@ export interface ApplicationSummary {
   ownerTeam: string;
   runbookUrl: string;
   metrics: ApplicationMetricRule[];
+  environments: ApplicationEnvironment[];
   createdAt: string;
   criticality: 'CRITICAL' | 'HIGH' | 'STANDARD';
   healthStatus: ApplicationHealth;
@@ -38,6 +39,26 @@ export interface ApplicationWriteInput {
   metrics: ApplicationMetricRule[];
 }
 
+export interface ApplicationEnvironment {
+  environmentId: string;
+  name: string;
+  baseUrl: string;
+  healthPath: string;
+  metricsPath: string;
+  springBootAdminName: string;
+  anomaly: { metricName: string; tag: string; errorThreshold: number; windowSeconds: number };
+  sources: {
+    splunk: { index: string; searchFilter: string; secretRef: string };
+    github: { repo: string; secretRef: string };
+    azureDevOps: { organization: string; project: string; pipelineIds: number[]; secretRef: string };
+  };
+  knowledge: { runbookUrls: string[] };
+  notifications: { channels: Array<{ type: 'EMAIL' | 'TEAMS'; target: string }> };
+  enabled: boolean;
+}
+
+export type ApplicationEnvironmentWriteInput = Omit<ApplicationEnvironment, 'environmentId'>;
+
 export interface ApplicationList {
   items: ApplicationSummary[];
   generatedAt: string;
@@ -54,7 +75,7 @@ export interface EnvironmentList {
 }
 
 export interface ApplicationDetail extends ApplicationSummary {
-  environments: Array<{
+  environmentSummaries: Array<{
     environmentId: string;
     name: string;
     description: string;

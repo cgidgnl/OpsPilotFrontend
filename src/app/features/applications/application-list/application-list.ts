@@ -1,12 +1,29 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, maxLength, pattern, required, submit } from '@angular/forms/signals';
+import { form, FormField, maxLength, min, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ApplicationHealth, ApplicationMetricRule, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
+import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationMetricRule, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
 import { PlatformApi } from '../../../data-access/platform-api';
 import { MockSessionService } from '../../../core/auth/mock-session.service';
 import { PageStateComponent } from '../../../shared/page-state/page-state';
+
+interface EnvironmentDraft {
+  name: string; baseUrl: string; healthPath: string; metricsPath: string; springBootAdminName: string;
+  metricName: string; anomalyTag: string; errorThreshold: number; windowSeconds: number;
+  splunkIndex: string; splunkSearchFilter: string; splunkSecretRef: string;
+  githubRepo: string; githubSecretRef: string;
+  azureOrganization: string; azureProject: string; azurePipelineIds: string; azureSecretRef: string;
+  runbookUrls: string; emailTarget: string; teamsTarget: string; enabled: boolean;
+}
+
+const emptyEnvironmentDraft = (): EnvironmentDraft => ({
+  name: '', baseUrl: '', healthPath: '/actuator/health', metricsPath: '/actuator/prometheus', springBootAdminName: '',
+  metricName: 'logback.events', anomalyTag: 'level:error', errorThreshold: 3, windowSeconds: 120,
+  splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '', githubRepo: '', githubSecretRef: '',
+  azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '', runbookUrls: '',
+  emailTarget: '', teamsTarget: '', enabled: true,
+});
 
 @Component({
   selector: 'app-application-list',
@@ -37,6 +54,25 @@ export class ApplicationListPage {
   protected readonly formError = signal('');
   protected readonly deleteError = signal('');
   protected readonly saveNotice = signal('');
+  protected readonly environmentTarget = signal<ApplicationSummary | null>(null);
+  protected readonly environmentEntries = signal<ApplicationEnvironment[]>([]);
+  protected readonly environmentEditorOpen = signal(false);
+  protected readonly editingEnvironment = signal<ApplicationEnvironment | null>(null);
+  protected readonly environmentSubmitting = signal(false);
+  protected readonly environmentDeleting = signal('');
+  protected readonly environmentError = signal('');
+  protected readonly environmentModel = signal<EnvironmentDraft>(emptyEnvironmentDraft());
+  protected readonly environmentForm = form(this.environmentModel, (schema) => {
+    required(schema.name, { message: 'Environment name is required.' });
+    required(schema.baseUrl, { message: 'Base URL is required.' });
+    pattern(schema.baseUrl, /^https?:\/\/[^\s]+$/i, { message: 'Enter a valid HTTP or HTTPS URL.' });
+    required(schema.healthPath, { message: 'Health path is required.' });
+    required(schema.metricsPath, { message: 'Metrics path is required.' });
+    required(schema.metricName, { message: 'Anomaly metric name is required.' });
+    min(schema.errorThreshold, 1, { message: 'Threshold must be at least 1.' });
+    min(schema.windowSeconds, 1, { message: 'Window must be at least 1 second.' });
+    pattern(schema.azurePipelineIds, /^\s*(?:\d+(?:\s*,\s*\d+)*)?\s*$/, { message: 'Enter pipeline IDs as comma-separated whole numbers.' });
+  });
   protected readonly applicationModel = signal<ApplicationWriteInput>({
     name: '',
     description: '',
@@ -119,10 +155,125 @@ export class ApplicationListPage {
   }
 
   protected onEscape(event: Event): void {
+    if (this.environmentTarget()) {
+      event.preventDefault();
+      if (this.environmentEditorOpen() && !this.environmentSubmitting()) this.environmentEditorOpen.set(false);
+      else if (!this.environmentSubmitting()) this.closeEnvironments();
+      return;
+    }
     if (this.formOpen() && !this.submitting()) {
       event.preventDefault();
       this.closeForm();
     }
+  }
+
+  protected openEnvironments(application: ApplicationSummary): void {
+    this.environmentTarget.set(application);
+    this.environmentEntries.set(application.environments ?? []);
+    this.environmentEditorOpen.set(false);
+    this.environmentError.set('');
+  }
+
+  protected closeEnvironments(): void {
+    if (!this.environmentSubmitting()) this.environmentTarget.set(null);
+  }
+
+  protected openEnvironmentForm(environment?: ApplicationEnvironment): void {
+    this.editingEnvironment.set(environment ?? null);
+    this.environmentError.set('');
+    this.environmentModel.set(environment ? this.toEnvironmentDraft(environment) : emptyEnvironmentDraft());
+    this.environmentEditorOpen.set(true);
+  }
+
+  protected closeEnvironmentForm(): void {
+    if (!this.environmentSubmitting()) this.environmentEditorOpen.set(false);
+  }
+
+  protected async saveEnvironment(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    const application = this.environmentTarget();
+    const roleId = this.role()?.id;
+    if (!application || !roleId || !this.canManageApplications()) return;
+
+    await submit(this.environmentForm, async () => {
+      this.environmentSubmitting.set(true);
+      this.environmentError.set('');
+      try {
+        const input = this.toEnvironmentInput(this.environmentModel());
+        const current = this.editingEnvironment();
+        const saved = current
+          ? await this.api.updateApplicationEnvironment(application.id, current.environmentId, input, roleId)
+          : await this.api.createApplicationEnvironment(application.id, input, roleId);
+        this.environmentEntries.update((items) => current
+          ? items.map((item) => item.environmentId === current.environmentId ? saved : item)
+          : [...items, saved]);
+        this.applications.reload();
+        this.environments.reload();
+        this.environmentEditorOpen.set(false);
+        this.saveNotice.set(`${saved.name} environment ${current ? 'updated' : 'added'} for ${application.name}.`);
+      } catch (error) {
+        this.environmentError.set(this.getErrorMessage(error, 'The environment could not be saved.'));
+      } finally {
+        this.environmentSubmitting.set(false);
+      }
+    });
+  }
+
+  protected async deleteEnvironment(environment: ApplicationEnvironment): Promise<void> {
+    const application = this.environmentTarget();
+    const roleId = this.role()?.id;
+    const confirmed = this.document.defaultView?.confirm(`Delete the ${environment.name} environment from ${application?.name}?`);
+    if (!application || !roleId || !this.canManageApplications() || !confirmed) return;
+
+    this.environmentDeleting.set(environment.environmentId);
+    this.environmentError.set('');
+    try {
+      await this.api.deleteApplicationEnvironment(application.id, environment.environmentId, roleId);
+      this.environmentEntries.update((items) => items.filter((item) => item.environmentId !== environment.environmentId));
+      this.applications.reload();
+      this.environments.reload();
+      this.saveNotice.set(`${environment.name} environment was deleted from ${application.name}.`);
+    } catch (error) {
+      this.environmentError.set(this.getErrorMessage(error, 'The environment could not be deleted.'));
+    } finally {
+      this.environmentDeleting.set('');
+    }
+  }
+
+  private toEnvironmentDraft(environment: ApplicationEnvironment): EnvironmentDraft {
+    const channels = environment.notifications.channels;
+    return {
+      ...emptyEnvironmentDraft(), name: environment.name, baseUrl: environment.baseUrl,
+      healthPath: environment.healthPath, metricsPath: environment.metricsPath,
+      springBootAdminName: environment.springBootAdminName, metricName: environment.anomaly.metricName,
+      anomalyTag: environment.anomaly.tag, errorThreshold: environment.anomaly.errorThreshold,
+      windowSeconds: environment.anomaly.windowSeconds, splunkIndex: environment.sources.splunk.index,
+      splunkSearchFilter: environment.sources.splunk.searchFilter, splunkSecretRef: environment.sources.splunk.secretRef,
+      githubRepo: environment.sources.github.repo, githubSecretRef: environment.sources.github.secretRef,
+      azureOrganization: environment.sources.azureDevOps.organization, azureProject: environment.sources.azureDevOps.project,
+      azurePipelineIds: environment.sources.azureDevOps.pipelineIds.join(', '), azureSecretRef: environment.sources.azureDevOps.secretRef,
+      runbookUrls: environment.knowledge.runbookUrls.join('\n'),
+      emailTarget: channels.find((channel) => channel.type === 'EMAIL')?.target ?? '',
+      teamsTarget: channels.find((channel) => channel.type === 'TEAMS')?.target ?? '', enabled: environment.enabled,
+    };
+  }
+
+  private toEnvironmentInput(draft: EnvironmentDraft): ApplicationEnvironmentWriteInput {
+    const splitValues = (value: string) => value.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
+    const channels: ApplicationEnvironmentWriteInput['notifications']['channels'] = [];
+    if (draft.emailTarget.trim()) channels.push({ type: 'EMAIL', target: draft.emailTarget.trim() });
+    if (draft.teamsTarget.trim()) channels.push({ type: 'TEAMS', target: draft.teamsTarget.trim() });
+    return {
+      name: draft.name.trim(), baseUrl: draft.baseUrl.trim(), healthPath: draft.healthPath.trim(),
+      metricsPath: draft.metricsPath.trim(), springBootAdminName: draft.springBootAdminName.trim(),
+      anomaly: { metricName: draft.metricName.trim(), tag: draft.anomalyTag.trim(), errorThreshold: draft.errorThreshold, windowSeconds: draft.windowSeconds },
+      sources: {
+        splunk: { index: draft.splunkIndex.trim(), searchFilter: draft.splunkSearchFilter.trim(), secretRef: draft.splunkSecretRef.trim() },
+        github: { repo: draft.githubRepo.trim(), secretRef: draft.githubSecretRef.trim() },
+        azureDevOps: { organization: draft.azureOrganization.trim(), project: draft.azureProject.trim(), pipelineIds: splitValues(draft.azurePipelineIds).map(Number).filter(Number.isInteger), secretRef: draft.azureSecretRef.trim() },
+      },
+      knowledge: { runbookUrls: splitValues(draft.runbookUrls) }, notifications: { channels }, enabled: draft.enabled,
+    };
   }
 
   protected addMetricRule(): void {

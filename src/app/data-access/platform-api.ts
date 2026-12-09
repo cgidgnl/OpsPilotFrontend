@@ -4,6 +4,8 @@ import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   ApplicationDetail,
+  ApplicationEnvironment,
+  ApplicationEnvironmentWriteInput,
   ApplicationList,
   ApplicationSummary,
   ApplicationWriteInput,
@@ -62,5 +64,26 @@ export class PlatformApi {
         headers: { 'X-Mock-Role': roleId },
       }),
     );
+  }
+
+  createApplicationEnvironment(applicationId: string, input: ApplicationEnvironmentWriteInput, roleId: string): Promise<ApplicationEnvironment> {
+    return firstValueFrom(this.http.post<ApplicationEnvironment>(
+      `${MOCK_API_BASE_URL}/applications/${encodeURIComponent(applicationId)}/environments`, input,
+      { headers: { 'X-Mock-Role': roleId } },
+    ));
+  }
+
+  updateApplicationEnvironment(applicationId: string, environmentId: string, input: ApplicationEnvironmentWriteInput, roleId: string): Promise<ApplicationEnvironment> {
+    return firstValueFrom(this.http.put<ApplicationEnvironment>(
+      `${MOCK_API_BASE_URL}/applications/${encodeURIComponent(applicationId)}/environments/${encodeURIComponent(environmentId)}`, input,
+      { headers: { 'X-Mock-Role': roleId } },
+    ));
+  }
+
+  deleteApplicationEnvironment(applicationId: string, environmentId: string, roleId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(
+      `${MOCK_API_BASE_URL}/applications/${encodeURIComponent(applicationId)}/environments/${encodeURIComponent(environmentId)}`,
+      { headers: { 'X-Mock-Role': roleId } },
+    ));
   }
 }
