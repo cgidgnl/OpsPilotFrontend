@@ -18,10 +18,6 @@
   @if (saveNotice()) {
     <p class="action-feedback" role="status">{{ saveNotice() }}</p>
   }
-  @if (deleteError()) {
-    <p class="action-error" role="alert">{{ deleteError() }}</p>
-  }
-
   @if (formOpen()) {
     <div class="drawer-layer">
       <button class="drawer-backdrop" type="button" aria-label="Close application form" (click)="closeForm()"></button>
@@ -339,5 +335,29 @@
       </div>
       <p class="data-footnote">Health and incident values are sample data for the local POC.</p>
     }
+  }
+
+  @if (pendingDelete(); as deletion) {
+    <div class="confirmation-overlay">
+      <section class="confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-message" tabindex="-1">
+        <p class="panel-eyebrow">CONFIRM DELETION</p>
+        <h2 id="delete-dialog-title">{{ deleteDialogTitle() }}</h2>
+        <p id="delete-dialog-message">{{ deleteDialogMessage() }}</p>
+        @if (deletion.kind === 'application') {
+          <label class="delete-phrase-field">
+            <span>Type <strong>delete</strong> to confirm</span>
+            <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" [attr.autofocus]="''" [value]="deleteConfirmationText()" (input)="updateDeleteConfirmation($event)" />
+          </label>
+        }
+        @if (deleteError()) { <p class="action-error" role="alert">{{ deleteError() }}</p> }
+        @if (environmentError()) { <p class="action-error" role="alert">{{ environmentError() }}</p> }
+        <div class="confirmation-actions">
+          <button class="secondary-action" type="button" [attr.autofocus]="deletion.kind === 'application' ? null : ''" [disabled]="deleteInProgress()" (click)="cancelDelete()">Cancel</button>
+          <button class="danger-action" type="button" [disabled]="deleteInProgress() || (requiresDeletePhrase() && deleteConfirmationText() !== 'delete')" (click)="confirmDelete()">
+            {{ deleteInProgress() ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
+      </section>
+    </div>
   }
 </section>

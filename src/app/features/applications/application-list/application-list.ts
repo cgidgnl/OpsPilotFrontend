@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatePipe, DOCUMENT } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, min, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
@@ -30,6 +30,12 @@ const emptyEnvironmentDraft = (): EnvironmentDraft => ({
   emailTarget: '', teamsTarget: '', enabled: true,
 });
 
+type DataSourceType = 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus';
+type DeleteRequest =
+  | { kind: 'application'; application: ApplicationSummary }
+  | { kind: 'environment'; application: ApplicationSummary; environment: ApplicationEnvironment }
+  | { kind: 'source'; source: DataSourceType; environmentName: string };
+
 @Component({
   selector: 'app-application-list',
   imports: [DatePipe, FormField, PageStateComponent, RouterLink],
@@ -39,7 +45,6 @@ const emptyEnvironmentDraft = (): EnvironmentDraft => ({
 })
 export class ApplicationListPage {
   private readonly api = inject(PlatformApi);
-  private readonly document = inject(DOCUMENT);
   private readonly session = inject(MockSessionService);
   protected readonly role = computed(() => this.session.currentRole());
   protected readonly canManageApplications = computed(() => {
@@ -53,9 +58,12 @@ export class ApplicationListPage {
   protected readonly environmentFilter = signal('ALL');
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<ApplicationSummary | null>(null);
-  protected readonly deleteTarget = signal<ApplicationSummary | null>(null);
+  protected readonly pendingDelete = signal<DeleteRequest | null>(null);
+  protected readonly deleteConfirmationText = signal('');
   protected readonly submitting = signal(false);
   protected readonly deleting = signal(false);
+  protected readonly deleteInProgress = computed(() => this.deleting() || this.environmentDeleting() !== '');
+  protected readonly requiresDeletePhrase = computed(() => this.pendingDelete()?.kind === 'application');
   protected readonly formError = signal('');
   protected readonly deleteError = signal('');
   protected readonly saveNotice = signal('');
@@ -168,6 +176,11 @@ export class ApplicationListPage {
   }
 
   protected onEscape(event: Event): void {
+    if (this.pendingDelete()) {
+      event.preventDefault();
+      this.cancelDelete();
+      return;
+    }
     if (this.environmentTarget()) {
       event.preventDefault();
       if (this.environmentEditorOpen() && !this.environmentSubmitting()) this.environmentEditorOpen.set(false);
@@ -234,23 +247,10 @@ export class ApplicationListPage {
 
   protected async deleteEnvironment(environment: ApplicationEnvironment): Promise<void> {
     const application = this.environmentTarget();
-    const roleId = this.role()?.id;
-    const confirmed = this.document.defaultView?.confirm(`Delete the ${environment.name} environment from ${application?.name}?`);
-    if (!application || !roleId || !this.canManageApplications() || !confirmed) return;
-
-    this.environmentDeleting.set(environment.environmentId);
+    if (!application || !this.canManageApplications()) return;
     this.environmentError.set('');
-    try {
-      await this.api.deleteApplicationEnvironment(application.id, environment.environmentId, roleId);
-      this.environmentEntries.update((items) => items.filter((item) => item.environmentId !== environment.environmentId));
-      this.applications.reload();
-      this.environments.reload();
-      this.saveNotice.set(`${environment.name} environment was deleted from ${application.name}.`);
-    } catch (error) {
-      this.environmentError.set(this.getErrorMessage(error, 'The environment could not be deleted.'));
-    } finally {
-      this.environmentDeleting.set('');
-    }
+    this.pendingDelete.set({ kind: 'environment', application, environment });
+    this.deleteConfirmationText.set('');
   }
 
   private toEnvironmentDraft(environment: ApplicationEnvironment): EnvironmentDraft {
@@ -280,7 +280,7 @@ export class ApplicationListPage {
     };
   }
 
-  protected addDataSource(source: 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus'): void {
+  protected addDataSource(source: DataSourceType): void {
     this.environmentModel.update((draft) => ({
       ...draft,
       ...(source === 'splunk' ? { splunkEnabled: true } : {}),
@@ -291,7 +291,13 @@ export class ApplicationListPage {
     }));
   }
 
-  protected removeDataSource(source: 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus'): void {
+  protected removeDataSource(source: DataSourceType): void {
+    this.environmentError.set('');
+    this.pendingDelete.set({ kind: 'source', source, environmentName: this.environmentModel().name });
+    this.deleteConfirmationText.set('');
+  }
+
+  private applyRemoveDataSource(source: DataSourceType): void {
     this.environmentModel.update((draft) => ({
       ...draft,
       ...(source === 'splunk' ? { splunkEnabled: false, splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '' } : {}),
@@ -372,38 +378,84 @@ export class ApplicationListPage {
   }
 
   protected requestDelete(application: ApplicationSummary): void {
-    const confirmed = this.document.defaultView?.confirm(
-      `Delete ${application.name} from the local mock registry? This cannot be undone in this session.`,
-    );
-    if (!confirmed) return;
-
     this.deleteError.set('');
-    this.deleteTarget.set(application);
-    void this.confirmDelete();
+    this.deleteConfirmationText.set('');
+    this.pendingDelete.set({ kind: 'application', application });
   }
 
   protected cancelDelete(): void {
-    if (!this.deleting()) {
-      this.deleteTarget.set(null);
+    if (!this.deleteInProgress()) {
+      this.pendingDelete.set(null);
+      this.deleteConfirmationText.set('');
     }
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const application = this.deleteTarget();
-    const roleId = this.role()?.id;
-    if (!application || !roleId || !this.canManageApplications()) return;
+  protected updateDeleteConfirmation(event: Event): void {
+    this.deleteConfirmationText.set((event.target as HTMLInputElement).value);
+  }
 
-    this.deleting.set(true);
-    this.deleteError.set('');
+  protected deleteDialogTitle(): string {
+    switch (this.pendingDelete()?.kind) {
+      case 'application': return 'Delete application?';
+      case 'environment': return 'Delete environment?';
+      case 'source': return 'Delete data source?';
+      default: return 'Confirm deletion';
+    }
+  }
+
+  protected deleteDialogMessage(): string {
+    const request = this.pendingDelete();
+    if (!request) return '';
+    if (request.kind === 'application') {
+      return `This will remove ${request.application.name} and all of its environment configurations from the running mock registry. This cannot be undone until the mock server restarts.`;
+    }
+    if (request.kind === 'environment') {
+      return `This will remove the ${request.environment.name} environment, including its endpoint, incident, source, runbook, and notification settings, from ${request.application.name}. This cannot be undone until the mock server restarts.`;
+    }
+    return `This removes the ${this.sourceLabel(request.source)} configuration from ${request.environmentName || 'this environment'} in the current form. It will be applied when you save the environment; cancel the environment form to discard this change.`;
+  }
+
+  protected sourceLabel(source: DataSourceType): string {
+    return source === 'azureDevOps' ? 'Azure DevOps' : source.charAt(0).toUpperCase() + source.slice(1);
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const request = this.pendingDelete();
+    const roleId = this.role()?.id;
+    if (!request || !roleId || !this.canManageApplications() || this.deleteInProgress()) return;
+    if (request.kind === 'application' && this.deleteConfirmationText() !== 'delete') return;
+
     try {
-      await this.api.deleteApplication(application.id, roleId);
-      this.applications.reload();
-      this.deleteTarget.set(null);
-      this.saveNotice.set(`${application.name} was deleted from the local mock registry.`);
+      if (request.kind === 'application') {
+        this.deleting.set(true);
+        this.deleteError.set('');
+        await this.api.deleteApplication(request.application.id, roleId);
+        this.applications.reload();
+        this.environments.reload();
+        this.saveNotice.set(`${request.application.name} was deleted from the local mock registry.`);
+      } else if (request.kind === 'environment') {
+        this.environmentDeleting.set(request.environment.environmentId);
+        this.environmentError.set('');
+        await this.api.deleteApplicationEnvironment(request.application.id, request.environment.environmentId, roleId);
+        this.environmentEntries.update((items) => items.filter((item) => item.environmentId !== request.environment.environmentId));
+        this.applications.reload();
+        this.environments.reload();
+        this.saveNotice.set(`${request.environment.name} environment was deleted from ${request.application.name}.`);
+      } else {
+        this.applyRemoveDataSource(request.source);
+        this.saveNotice.set(`${this.sourceLabel(request.source)} source removed from the environment form. Save the environment to apply this change.`);
+      }
+      this.pendingDelete.set(null);
+      this.deleteConfirmationText.set('');
     } catch (error) {
-      this.deleteError.set(this.getErrorMessage(error, 'The application could not be deleted.'));
+      if (request.kind === 'application') {
+        this.deleteError.set(this.getErrorMessage(error, 'The application could not be deleted.'));
+      } else {
+        this.environmentError.set(this.getErrorMessage(error, request.kind === 'environment' ? 'The environment could not be deleted.' : 'The source could not be removed.'));
+      }
     } finally {
       this.deleting.set(false);
+      this.environmentDeleting.set('');
     }
   }
 

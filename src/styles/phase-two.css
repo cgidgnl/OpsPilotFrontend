@@ -200,6 +200,17 @@
 .environment-source-group h4 { margin: 0; color: var(--color-muted); font-size: var(--font-size-caption); text-transform: uppercase; letter-spacing: .04em; }
 .source-add-action { margin: 10px 8px 0 0; }
 .environment-security-note { margin: 12px 0 0; color: var(--color-muted); font-size: var(--font-size-caption); }
+.confirmation-overlay { position: fixed; z-index: 2000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(10 18 32 / 58%); }
+.confirmation-dialog { width: min(460px, 100%); padding: 24px; border: 1px solid var(--color-border); border-radius: 14px; color: var(--color-ink); background: var(--color-surface); box-shadow: 0 24px 70px rgb(0 0 0 / 28%); }
+.confirmation-dialog h2 { margin: 6px 0 10px; font-size: 22px; }
+.confirmation-dialog > p:not(.panel-eyebrow) { margin: 0 0 16px; color: var(--color-muted); font-size: var(--font-size-supporting); line-height: 1.55; }
+.delete-phrase-field { display: grid; gap: 7px; margin: 16px 0; color: var(--color-ink); font-size: var(--font-size-supporting); }
+.delete-phrase-field input { min-height: 42px; padding: 9px 11px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-ink); background: var(--color-canvas); font: inherit; }
+.confirmation-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.danger-action { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 8px 14px; border: 1px solid #a93c35; border-radius: 9px; color: #fff; background: #b9433b; font: inherit; font-size: var(--font-size-supporting); font-weight: 750; cursor: pointer; }
+.danger-action:hover:not(:disabled) { background: #9e332d; }
+.danger-action:disabled { opacity: .55; cursor: not-allowed; }
+.confirmation-dialog :focus-visible { outline: 3px solid #66b5ff; outline-offset: 3px; }
 .application-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .application-form label { display: grid; align-content: start; gap: 7px; color: var(--color-ink); font-size: var(--font-size-supporting); font-weight: 650; }
 .application-form input,
