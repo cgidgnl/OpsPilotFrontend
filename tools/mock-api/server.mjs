@@ -34,7 +34,7 @@ const decisionsByIncident = new Map();
 const idempotencyRecords = new Map();
 const applicationsById = new Map(fixtures.applications.items.map((application) => [
   application.id,
-  { ...application, environments: application.environments ?? [] },
+  { ...application, monitoring: application.monitoring ?? 'ACTIVE', environments: application.environments ?? [] },
 ]));
 let nextDecisionNumber = 1;
 
@@ -44,7 +44,7 @@ function setCorsHeaders(request, response) {
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Vary', 'Origin');
   }
-  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   response.setHeader(
     'Access-Control-Allow-Headers',
     'Content-Type, Idempotency-Key, X-Mock-Response, X-Mock-Role',
@@ -108,11 +108,11 @@ function validateApplicationInput(body, response, includeEnvironments = false) {
   }
 
   const { name, description, ownerTeam, runbookUrl } = body;
-  if (typeof name !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name.trim())) {
-    fieldErrors.push({ field: 'name', code: 'INVALID_NAME', message: 'Use lowercase letters, numbers, and single hyphens.' });
+  if (typeof name !== 'string' || name.trim().length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name.trim())) {
+    fieldErrors.push({ field: 'name', code: 'INVALID_NAME', message: 'Use a name of 100 characters or fewer with lowercase letters, numbers, and single hyphens.' });
   }
-  if (typeof description !== 'string' || description.trim().length === 0 || description.length > 1000) {
-    fieldErrors.push({ field: 'description', code: 'INVALID_DESCRIPTION', message: 'Description is required and must be 1000 characters or fewer.' });
+  if (typeof description !== 'string' || description.trim().length === 0 || description.length > 500) {
+    fieldErrors.push({ field: 'description', code: 'INVALID_DESCRIPTION', message: 'Description is required and must be 500 characters or fewer.' });
   }
   if (typeof ownerTeam !== 'string' || ownerTeam.trim().length === 0 || ownerTeam.length > 120) {
     fieldErrors.push({ field: 'ownerTeam', code: 'INVALID_OWNER_TEAM', message: 'Owner team is required and must be 120 characters or fewer.' });
@@ -349,66 +349,131 @@ function hasDuplicateApplicationName(name, exceptId = null) {
   );
 }
 
-async function createApplication(request, response) {
-  if (!applyApplicationWriteRole(request, response)) return;
-  const input = validateApplicationInput(await readJsonBody(request), response, true);
-  if (!input) return;
-  if (hasDuplicateApplicationName(input.name)) {
-    sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
-    return;
+function registrationInput(body, response) {
+  if (!body || typeof body !== 'object' || !body.application || typeof body.application !== 'object') {
+    sendError(response, 400, 'INVALID_BODY', 'Request must contain application and environments.');
+    return null;
   }
+  const { criticality = 'MEDIUM', ...application } = body.application;
+  if (!['LOW', 'MEDIUM', 'HIGH'].includes(criticality)) {
+    sendError(response, 422, 'INVALID_CRITICALITY', 'Criticality must be LOW, MEDIUM, or HIGH.');
+    return null;
+  }
+  const validated = validateApplicationInput({ ...application, environments: body.environments }, response, true);
+  if (validated && validated.environments.length === 0) {
+    sendError(response, 422, 'ENVIRONMENT_REQUIRED', 'At least one environment is required for a registration.');
+    return null;
+  }
+  return validated ? { ...validated, criticality } : null;
+}
 
-  const createdAt = new Date().toISOString();
-  const { environments: environmentInputs, ...metadata } = input;
-  const configuredEnvironments = environmentInputs.map((environment) => ({ environmentId: randomUUID(), ...environment }));
-  const application = {
-    id: randomUUID(),
-    ...metadata,
-    createdAt,
-    criticality: 'STANDARD',
-    healthStatus: 'UNAVAILABLE',
-    environments: configuredEnvironments,
-    environmentIds: [...new Set(configuredEnvironments.map((environment) => environmentKey(environment.name)))],
-    openIncidentCount: 0,
-    lastTelemetryAt: null,
-    latestDeployment: null,
+function registrationView(application) {
+  const { id, name, description, ownerTeam, runbookUrl, criticality, registryCriticality, environments, monitoring, createdAt, updatedAt } = application;
+  return {
+    applicationId: id,
+    application: {
+      name, description, ownerTeam, runbookUrl,
+      criticality: registryCriticality ?? (criticality === 'CRITICAL' || criticality === 'HIGH' ? 'HIGH' : 'MEDIUM'),
+    },
+    environments: environments.map(({ environmentId, ...environment }) => ({ id: environmentId, ...clone(environment) })),
+    monitoring: monitoring ?? 'ACTIVE', createdAt, updatedAt: updatedAt ?? createdAt,
   };
-  applicationsById.set(application.id, application);
-  const sourceConfigured = (source) => configuredEnvironments.some((environment) => environment.sources[source]);
-  const checks = {
-    health: configuredEnvironments.length ? 'OK' : 'NOT_CONFIGURED',
-    metrics: configuredEnvironments.length ? 'OK' : 'NOT_CONFIGURED',
-    splunk: sourceConfigured('splunk') ? 'OK' : 'NOT_CONFIGURED',
-    github: sourceConfigured('github') ? 'FAILED: repository not found' : 'NOT_CONFIGURED',
-    azureDevOps: sourceConfigured('azureDevOps') ? 'OK' : 'NOT_CONFIGURED',
-  };
-  if (sourceConfigured('loki')) checks.loki = 'OK';
-  if (sourceConfigured('prometheus')) checks.prometheus = 'OK';
-  sendJson(response, 201, {
-    applicationId: application.id,
-    environments: configuredEnvironments.map(({ environmentId, name }) => ({ id: environmentId, name })),
-    checks,
+}
+
+function registrationChecks(environments) {
+  return environments.flatMap((environment) => {
+    const sources = environment.sources ?? {};
+    const checks = [
+      { environment: environment.name, source: 'health', result: 'OK', message: 'UP in 120 ms' },
+      { environment: environment.name, source: 'metrics', result: 'OK', message: 'Metrics endpoint responded' },
+    ];
+    for (const [source, label] of [['splunk', 'search returned'], ['github', 'repository not found'], ['azureDevOps', 'pipeline endpoint responded']]) {
+      checks.push(sources[source]
+        ? { environment: environment.name, source: source === 'azureDevOps' ? 'azure-devops' : source, result: source === 'github' ? 'FAILED' : 'OK', message: label }
+        : { environment: environment.name, source: source === 'azureDevOps' ? 'azure-devops' : source, result: 'SKIPPED', message: 'not configured' });
+    }
+    return checks;
   });
 }
 
-async function updateApplication(request, response, applicationId) {
+async function validateRegistration(request, response) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const input = registrationInput(await readJsonBody(request), response);
+  if (!input) return;
+  const checks = registrationChecks(input.environments);
+  sendJson(response, 200, { valid: checks.every((check) => check.result !== 'FAILED'), checks });
+}
+
+async function createRegistration(request, response) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const input = registrationInput(await readJsonBody(request), response);
+  if (!input) return;
+  if (hasDuplicateApplicationName(input.name)) return sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
+  const now = new Date().toISOString();
+  const application = {
+    id: randomUUID(), name: input.name, description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
+    criticality: input.criticality === 'HIGH' ? 'HIGH' : 'STANDARD', registryCriticality: input.criticality, healthStatus: 'UNAVAILABLE', monitoring: 'ACTIVE',
+    createdAt: now, updatedAt: now,
+    environments: input.environments.map((environment) => ({ environmentId: randomUUID(), ...environment })),
+    environmentIds: [...new Set(input.environments.map((environment) => environmentKey(environment.name)))],
+    openIncidentCount: 0, lastTelemetryAt: null, latestDeployment: null,
+  };
+  applicationsById.set(application.id, application);
+  const sources = Object.fromEntries(['splunk', 'github', 'azureDevOps', 'loki', 'prometheus'].map((source) => [source, input.environments.some((environment) => environment.sources[source])]));
+  const checks = {
+    health: input.environments.length ? 'OK' : 'NOT_CONFIGURED', metrics: input.environments.length ? 'OK' : 'NOT_CONFIGURED',
+    splunk: sources.splunk ? 'OK' : 'NOT_CONFIGURED', github: sources.github ? 'FAILED: repository not found' : 'NOT_CONFIGURED',
+    azureDevOps: sources.azureDevOps ? 'OK' : 'NOT_CONFIGURED',
+  };
+  if (sources.loki) checks.loki = 'OK';
+  if (sources.prometheus) checks.prometheus = 'OK';
+  sendJson(response, 201, { applicationId: application.id, environments: application.environments.map(({ environmentId, name }) => ({ id: environmentId, name })), checks });
+}
+
+async function updateRegistration(request, response, applicationId) {
   if (!applyApplicationWriteRole(request, response)) return;
   const current = applicationsById.get(applicationId);
-  if (!current) {
-    sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
-    return;
-  }
-
-  const input = validateApplicationInput(await readJsonBody(request), response);
+  if (!current) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+  const input = registrationInput(await readJsonBody(request), response);
   if (!input) return;
-  if (hasDuplicateApplicationName(input.name, applicationId)) {
-    sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
-    return;
-  }
-
-  const updated = { ...current, ...input };
+  if (hasDuplicateApplicationName(input.name, applicationId)) return sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
+  const oldByName = new Map(current.environments.map((environment) => [environment.name.toLowerCase(), environment.environmentId]));
+  const updated = {
+    ...current, name: input.name, description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
+    criticality: input.criticality === 'HIGH' ? 'HIGH' : 'STANDARD', registryCriticality: input.criticality, updatedAt: new Date().toISOString(),
+    environments: input.environments.map((environment) => ({ environmentId: oldByName.get(environment.name.toLowerCase()) ?? randomUUID(), ...environment })),
+  };
+  updated.environmentIds = [...new Set(updated.environments.map((environment) => environmentKey(environment.name)))];
   applicationsById.set(applicationId, updated);
-  sendJson(response, 200, updated);
+  sendJson(response, 200, registrationView(updated));
+}
+
+function setApplicationStatus(request, response, applicationId) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const application = applicationsById.get(applicationId);
+  if (!application) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+  return readJsonBody(request).then((body) => {
+    if (typeof body.enabled !== 'boolean') return sendError(response, 422, 'INVALID_STATUS', 'enabled must be a boolean.');
+    application.monitoring = body.enabled ? 'ACTIVE' : 'PAUSED';
+    application.updatedAt = new Date().toISOString();
+    sendJson(response, 200, { applicationId, monitoring: application.monitoring, changedAt: application.updatedAt });
+  });
+}
+
+function testApplicationSource(request, response, applicationId, environmentId, source) {
+  if (!applyApplicationWriteRole(request, response)) return;
+  const application = applicationsById.get(applicationId);
+  const environment = application?.environments.find((item) => item.environmentId === environmentId);
+  if (!environment) return sendError(response, 404, 'NOT_FOUND', 'Environment was not found for this application.');
+  const sourceKey = source === 'azure-devops' ? 'azureDevOps' : source;
+  if (!['health', 'splunk', 'github', 'azure-devops'].includes(source)) return sendError(response, 400, 'UNSUPPORTED_SOURCE', 'Source must be health, splunk, github, or azure-devops.');
+  const configured = source === 'health' || !!environment.sources[sourceKey];
+  const failed = source === 'github' && configured;
+  sendJson(response, 200, {
+    source, result: !configured ? 'SKIPPED' : failed ? 'FAILED' : 'OK',
+    message: !configured ? 'not configured' : failed ? 'repository not found' : source === 'health' ? 'UP in 120 ms' : 'connection verified',
+    checkedAt: new Date().toISOString(),
+  });
 }
 
 function deleteApplication(request, response, applicationId) {
@@ -536,7 +601,10 @@ function listIncidents(url) {
 }
 
 function listApplications(url) {
-  const fixture = { generatedAt: new Date().toISOString(), items: clone([...applicationsById.values()]) };
+  const fixture = {
+    generatedAt: new Date().toISOString(),
+    items: clone([...applicationsById.values()].map(({ registryCriticality: _registryCriticality, updatedAt: _updatedAt, ...application }) => application)),
+  };
   const status = url.searchParams.get('status');
   const environmentId = url.searchParams.get('environment');
   const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
@@ -593,7 +661,8 @@ function getApplicationDetail(applicationId) {
       updatedAt,
     }));
 
-  return { ...clone(application), environmentSummaries, relatedIncidents };
+  const { registryCriticality: _registryCriticality, ...summary } = clone(application);
+  return { ...summary, environmentSummaries, relatedIncidents };
 }
 
 function getIncidentDetail(incidentId, mockRole = 'engineer') {
@@ -691,9 +760,26 @@ async function handleRequest(request, response) {
     return;
   }
 
-  if (request.method === 'POST' && pathname === '/api/v1/applications') {
-    await createApplication(request, response);
+  if (request.method === 'POST' && pathname === '/api/v1/registrations/validate') {
+    await validateRegistration(request, response);
     return;
+  }
+  if (request.method === 'POST' && pathname === '/api/v1/registrations') {
+    await createRegistration(request, response);
+    return;
+  }
+  const registrationMatch = pathname.match(/^\/api\/v1\/registrations\/([^/]+)$/);
+  if (registrationMatch) {
+    const applicationId = decodeURIComponent(registrationMatch[1]);
+    if (request.method === 'GET') {
+      if (applyReadMockError(request, response)) return;
+      const application = applicationsById.get(applicationId);
+      return application ? sendJson(response, 200, registrationView(application)) : sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
+    }
+    if (request.method === 'PUT') {
+      await updateRegistration(request, response, applicationId);
+      return;
+    }
   }
 
   if (request.method === 'GET' && pathname === '/api/v1/applications') {
@@ -733,11 +819,19 @@ async function handleRequest(request, response) {
     }
   }
 
-  const applicationMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)$/);
-  if (request.method === 'PUT' && applicationMatch) {
-    await updateApplication(request, response, decodeURIComponent(applicationMatch[1]));
+  const sourceTestMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)\/environments\/([^/]+)\/test\/([^/]+)$/);
+  if (request.method === 'POST' && sourceTestMatch) {
+    testApplicationSource(request, response, ...sourceTestMatch.slice(1).map(decodeURIComponent));
     return;
   }
+
+  const applicationStatusMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)\/status$/);
+  if (request.method === 'PATCH' && applicationStatusMatch) {
+    await setApplicationStatus(request, response, decodeURIComponent(applicationStatusMatch[1]));
+    return;
+  }
+
+  const applicationMatch = pathname.match(/^\/api\/v1\/applications\/([^/]+)$/);
   if (request.method === 'DELETE' && applicationMatch) {
     deleteApplication(request, response, decodeURIComponent(applicationMatch[1]));
     return;

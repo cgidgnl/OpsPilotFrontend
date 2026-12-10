@@ -8,13 +8,13 @@ The contract covers the mock-backed POC flows:
 
 1. Read the overview summary, source health, deployments, and incident snapshot.
 2. Browse, search, and filter applications and environments.
-3. Register, edit, and delete applications in the local mock registry.
+3. Validate, register, read, and update complete application registrations; pause/resume monitoring and retest configured sources.
 4. Open an application and view its environment and related incident context.
 5. Filter and page through the incident queue.
 6. Open an incident and review lifecycle, evidence, investigation, and recommendation.
 7. Preview a human approve/reject submission and show it pending; the mock never executes an action.
 
-Integrations/configuration, chat, notifications, and feedback remain outside the current POC contract.
+Live connector execution, chat, outbound notifications, and feedback remain outside the current POC contract. Registry configuration and simulated connector checks are included.
 
 ## Files
 
@@ -26,7 +26,7 @@ Integrations/configuration, chat, notifications, and feedback remain outside the
 
 - The Angular POC currently targets `http://127.0.0.1:4301/api/v1`; replace this development constant with deployment configuration before production.
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
-- Application updates accept `name`, `description`, `ownerTeam`, and `runbookUrl`. Registration also accepts an `environments` array, so the application and its initial environment configurations are created together. The API generates the application UUID and `createdAt`, plus an `id` for each returned environment; callers cannot supply these fields. Duplicate application names return `409`.
+- Registration uses `POST /registrations` with an `application` object and at least one environment. The API generates the application UUID and timestamps plus an ID for each environment. `POST /registrations/validate` runs simulated checks without saving anything. `GET` and `PUT /registrations/{applicationId}` read and replace the complete registration; unchanged environment names keep their IDs. Duplicate application names return `409`.
 - Successful registration returns `applicationId`, an `environments` array of `{id, name}`, and a `checks` map. These checks are deterministic mock outcomes for the UI; they do not contact application endpoints or external source services. A configured GitHub source uses the sample result `FAILED: repository not found`.
 - Application environment configurations are managed under `/applications/{applicationId}/environments`. Create and update requests include endpoint paths, anomaly thresholds, Splunk/GitHub/Azure DevOps references, runbooks, notification targets, and enabled state. The API generates `environmentId`; names must be unique within an application. Only secret references are accepted; never send secret values to the browser or mock API.
 - Source connector settings inside an environment are optional. The frontend can add, edit, or remove Splunk, GitHub, Azure DevOps, Loki, and Prometheus configuration; saving the environment persists the connector changes.
@@ -73,9 +73,13 @@ The Angular POC reads from `http://127.0.0.1:4301/api/v1`. Start both the mock s
 | --- | --- | --- |
 | GET | `/api/v1/dashboard/summary` | Returns the dashboard fixture. |
 | GET | `/api/v1/applications` | Returns mock applications; accepts `search`, `status`, and `environment` query filters. |
-| POST | `/api/v1/applications` | Registers metadata and generates a UUID and `createdAt`. Rejects supplied server-managed fields. |
+| POST | `/api/v1/registrations` | Saves application metadata and environments together; returns generated IDs and simulated source checks. |
+| POST | `/api/v1/registrations/validate` | Dry-runs every configured connection and persists nothing. |
+| GET | `/api/v1/registrations/:applicationId` | Returns the full registration for the edit form, including environment/source settings and monitoring state. |
+| PUT | `/api/v1/registrations/:applicationId` | Replaces registration metadata and environments while preserving the application ID. |
+| PATCH | `/api/v1/applications/:applicationId/status` | Pauses or resumes monitoring with `{ "enabled": boolean, "reason": string }`. |
+| POST | `/api/v1/applications/:applicationId/environments/:environmentId/test/:source` | Retests `health`, `splunk`, `github`, or `azure-devops`; mock result only. |
 | GET | `/api/v1/applications/:applicationId` | Returns application detail with mock environments and related incidents. |
-| PUT | `/api/v1/applications/:applicationId` | Updates editable metadata while preserving ID and creation time. |
 | DELETE | `/api/v1/applications/:applicationId` | Deletes the application from the mock process memory. |
 | GET | `/api/v1/environments` | Returns deployment environment choices and coverage. |
 | GET | `/api/v1/incidents` | Filters and paginates the fixture incidents. Supports `status`, `severity`, `applicationId`, `environment`, `from`, `to`, `limit`, and opaque `cursor` query parameters. |
@@ -88,19 +92,22 @@ Submitted decisions, idempotency records, and application CRUD changes exist onl
 
 ### Application registration payload
 
-The form and POST request contain editable metadata and an optional array of environment configurations; IDs are generated by the API:
+The form submits application metadata and at least one environment. The API generates IDs:
 
 ```json
 {
-  "name": "loans-service",
-  "description": "Loan origination API",
-  "ownerTeam": "lending",
-  "runbookUrl": "https://wiki.example.com/runbooks/loans",
-  "environments": []
+  "application": {
+    "name": "loans-service",
+    "description": "Loan origination API",
+    "ownerTeam": "lending",
+    "runbookUrl": "https://wiki.example.com/runbooks/loans",
+    "criticality": "MEDIUM"
+  },
+  "environments": [{ "name": "prod", "baseUrl": "https://loans.example.com" }]
 }
 ```
 
-The mock API creates the application with a generated UUID and timestamp, then returns the registration response containing `applicationId`, generated environment IDs and names, and simulated checks. Editing preserves the application `id` and `createdAt`; deleting removes the record from the current mock server process. Per-environment anomaly settings are configured within each entry in `environments`.
+The sample is abbreviated; each environment must include the complete environment configuration in the OpenAPI schema. The mock API returns `applicationId`, generated environment IDs and names, and simulated checks. Editing preserves the application ID and creation time. Per-environment anomaly settings are configured within each entry in `environments`.
 
 ### Application environment configuration
 

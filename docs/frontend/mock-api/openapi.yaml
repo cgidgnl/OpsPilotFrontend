@@ -65,49 +65,143 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+  /registrations:
     post:
       tags: [Applications]
-      operationId: registerApplication
-      summary: Register an application and generate its unique identifier
-      description: The client supplies application metadata and environment configurations. The API generates IDs and returns a registration summary with mock configuration check results.
+      operationId: createRegistration
+      summary: Register an application with environments and run connection checks
+      description: Saves application configuration and returns generated IDs plus simulated checks. Failed checks are returned without blocking the save.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationWriteInput' }
+      responses:
+        '201':
+          description: Registration saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationRegistrationResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Application name already exists. }
+        '422': { description: Registration fields are invalid. }
+
+  /registrations/validate:
+    post:
+      tags: [Applications]
+      operationId: validateRegistration
+      summary: Dry-run a registration without saving it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationWriteInput' }
+      responses:
+        '200':
+          description: Per-environment connection checks; nothing is persisted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationValidationResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: Registration fields are invalid. }
+
+  /registrations/{applicationId}:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Applications]
+      operationId: getRegistration
+      summary: Read a complete registration to prefill the edit form
+      responses:
+        '200':
+          description: Full saved registration; secretRef values are references, never secret values.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Applications]
+      operationId: updateRegistration
+      summary: Replace an application's registration and environment configurations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistrationWriteInput' }
+      responses:
+        '200':
+          description: Updated registration; application ID and existing matching environment IDs are preserved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistrationDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Application name already exists. }
+        '422': { description: Registration fields are invalid. }
+
+  /applications/{applicationId}/status:
+    patch:
+      tags: [Applications]
+      operationId: updateApplicationMonitoring
+      summary: Pause or resume monitoring
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ApplicationCreateInput'
-            examples:
-              loansService:
-                value:
-                  name: loans-service
-                  description: Loan origination API
-                  ownerTeam: lending
-                  runbookUrl: https://wiki.example.com/runbooks/loans
-                  environments: []
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+                reason: { type: string }
       responses:
-        '201':
-          description: Application created. Returns its ID, environment IDs and names, and simulated configuration checks.
+        '200':
+          description: Monitoring status changed.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationRegistrationResponse'
-              examples:
-                registrationResult:
-                  externalValue: ./fixtures/application-registration-response.json
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          description: An application with this name already exists.
+                type: object
+                required: [applicationId, monitoring, changedAt]
+                properties:
+                  applicationId: { type: string, format: uuid }
+                  monitoring: { type: string, enum: [ACTIVE, PAUSED] }
+                  changedAt: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /applications/{applicationId}/environments/{environmentId}/test/{source}:
+    post:
+      tags: [Applications]
+      operationId: testApplicationSource
+      summary: Retest one configured connection
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: environmentId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: source
+          in: path
+          required: true
+          schema: { type: string, enum: [health, splunk, github, azure-devops] }
+      responses:
+        '200':
+          description: Simulated connection-test result.
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '422':
-          description: Application fields are invalid or contain server-managed fields.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
+              schema: { $ref: '#/components/schemas/SourceTestResult' }
+        '400': { description: Unsupported source. }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /applications/{applicationId}:
     parameters:
@@ -135,39 +229,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-    put:
-      tags: [Applications]
-      operationId: updateApplication
-      summary: Update application metadata without changing its generated identity
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApplicationWriteInput'
-      responses:
-        '200':
-          description: Updated application. id and createdAt remain unchanged.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApplicationSummary'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: Another application already uses this name.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '422':
-          description: Application fields are invalid or contain server-managed fields.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
     delete:
       tags: [Applications]
       operationId: deleteApplication
@@ -573,7 +634,7 @@ components:
         deployedAt: { type: string, format: date-time }
     ApplicationSummary:
       type: object
-      required: [id, name, description, ownerTeam, runbookUrl, environments, createdAt, criticality, healthStatus, environmentIds, openIncidentCount, lastTelemetryAt]
+      required: [id, name, description, ownerTeam, runbookUrl, environments, createdAt, criticality, healthStatus, monitoring, environmentIds, openIncidentCount, lastTelemetryAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -587,6 +648,7 @@ components:
         criticality: { type: string, enum: [CRITICAL, HIGH, STANDARD] }
         healthStatus:
           $ref: '#/components/schemas/ApplicationHealth'
+        monitoring: { type: string, enum: [ACTIVE, PAUSED] }
         environmentIds:
           type: array
           items: { type: string }
@@ -612,24 +674,84 @@ components:
       properties:
         name:
           type: string
+          maxLength: 100
           pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
           description: Unique application name; duplicate names are rejected.
-        description: { type: string, minLength: 1, maxLength: 1000 }
+        description: { type: string, minLength: 1, maxLength: 500 }
         ownerTeam: { type: string, minLength: 1, maxLength: 120 }
         runbookUrl: { type: string, format: uri }
+        criticality: { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
     ApplicationCreateInput:
       type: object
       additionalProperties: false
       required: [name, description, ownerTeam, runbookUrl, environments]
       properties:
-        name: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' }
-        description: { type: string, minLength: 1, maxLength: 1000 }
+        name: { type: string, maxLength: 100, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' }
+        description: { type: string, minLength: 1, maxLength: 500 }
         ownerTeam: { type: string, minLength: 1, maxLength: 120 }
         runbookUrl: { type: string, format: uri }
         environments:
           type: array
+          minItems: 1
           maxItems: 30
           items: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
+    RegistrationWriteInput:
+      type: object
+      additionalProperties: false
+      required: [application, environments]
+      properties:
+        application:
+          $ref: '#/components/schemas/ApplicationWriteInput'
+        environments:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
+    RegistrationDetail:
+      type: object
+      required: [applicationId, application, environments, monitoring, createdAt, updatedAt]
+      properties:
+        applicationId: { type: string, format: uuid }
+        application:
+          allOf:
+            - $ref: '#/components/schemas/ApplicationWriteInput'
+            - type: object
+              required: [criticality]
+        environments:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ApplicationEnvironmentWriteInput'
+              - type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        monitoring: { type: string, enum: [ACTIVE, PAUSED] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RegistrationValidationResponse:
+      type: object
+      required: [valid, checks]
+      properties:
+        valid: { type: boolean }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [environment, source, result, message]
+            properties:
+              environment: { type: string }
+              source: { type: string }
+              result: { type: string, enum: [OK, FAILED, SKIPPED] }
+              message: { type: string }
+    SourceTestResult:
+      type: object
+      required: [source, result, message, checkedAt]
+      properties:
+        source: { type: string, enum: [health, splunk, github, azure-devops] }
+        result: { type: string, enum: [OK, FAILED, SKIPPED] }
+        message: { type: string }
+        checkedAt: { type: string, format: date-time }
     ApplicationRegistrationResponse:
       type: object
       required: [applicationId, environments, checks]

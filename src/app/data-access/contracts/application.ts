@@ -20,6 +20,7 @@ export interface ApplicationSummary {
     status: 'SUCCEEDED' | 'FAILED' | 'RUNNING';
     deployedAt: string;
   } | null;
+  monitoring: 'ACTIVE' | 'PAUSED';
 }
 
 export interface ApplicationWriteInput {
@@ -27,6 +28,7 @@ export interface ApplicationWriteInput {
   description: string;
   ownerTeam: string;
   runbookUrl: string;
+  criticality: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
 export interface ApplicationEnvironment {
@@ -52,6 +54,32 @@ export interface ApplicationEnvironment {
 export type ApplicationEnvironmentWriteInput = Omit<ApplicationEnvironment, 'environmentId'>;
 export interface ApplicationCreateInput extends ApplicationWriteInput {
   environments: ApplicationEnvironmentWriteInput[];
+}
+
+export interface RegistrationWriteInput {
+  application: ApplicationWriteInput;
+  environments: ApplicationEnvironmentWriteInput[];
+}
+
+export interface RegistrationDetail {
+  applicationId: string;
+  application: ApplicationWriteInput & { criticality: 'LOW' | 'MEDIUM' | 'HIGH' };
+  environments: Array<ApplicationEnvironmentWriteInput & { id: string }>;
+  monitoring: 'ACTIVE' | 'PAUSED';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RegistrationValidationResponse {
+  valid: boolean;
+  checks: Array<{ environment: string; source: string; result: 'OK' | 'FAILED' | 'SKIPPED'; message: string }>;
+}
+
+export interface SourceTestResult {
+  source: string;
+  result: 'OK' | 'FAILED' | 'SKIPPED';
+  message: string;
+  checkedAt: string;
 }
 
 export interface ApplicationRegistrationResponse {

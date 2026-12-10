@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, min, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationRegistrationResponse, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
+import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationRegistrationResponse, ApplicationSummary, ApplicationWriteInput, RegistrationValidationResponse, RegistrationWriteInput, SourceTestResult } from '../../../data-access/contracts/application';
 import { PlatformApi } from '../../../data-access/platform-api';
 import { MockSessionService } from '../../../core/auth/mock-session.service';
 import { PageStateComponent } from '../../../shared/page-state/page-state';
@@ -62,6 +62,8 @@ export class ApplicationListPage {
   protected readonly pendingDelete = signal<DeleteRequest | null>(null);
   protected readonly deleteConfirmationText = signal('');
   protected readonly submitting = signal(false);
+  protected readonly loadingRegistration = signal(false);
+  protected readonly registrationLoadFailed = signal(false);
   protected readonly deleting = signal(false);
   protected readonly deleteInProgress = computed(() => this.deleting() || this.environmentDeleting() !== '');
   protected readonly requiresDeletePhrase = computed(() => this.pendingDelete()?.kind === 'application');
@@ -69,6 +71,10 @@ export class ApplicationListPage {
   protected readonly deleteError = signal('');
   protected readonly saveNotice = signal('');
   protected readonly registrationResult = signal<ApplicationRegistrationResponse | null>(null);
+  protected readonly registrationValidation = signal<RegistrationValidationResponse | null>(null);
+  protected readonly validatingRegistration = signal(false);
+  protected readonly testingSource = signal('');
+  protected readonly sourceTestResults = signal<Record<string, SourceTestResult>>({});
   protected readonly registrationChecks = computed(() => Object.entries(this.registrationResult()?.checks ?? {})
     .map(([name, status]) => ({ name, status })));
   protected readonly registrationEnvironments = signal<ApplicationEnvironmentWriteInput[]>([]);
@@ -106,14 +112,16 @@ export class ApplicationListPage {
     description: '',
     ownerTeam: '',
     runbookUrl: '',
+    criticality: 'MEDIUM',
   });
   protected readonly applicationForm = form(this.applicationModel, (schema) => {
     required(schema.name, { message: 'Application name is required.' });
+    maxLength(schema.name, 100, { message: 'Application name must be 100 characters or fewer.' });
     pattern(schema.name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
       message: 'Use lowercase letters, numbers, and single hyphens, such as loans-service.',
     });
     required(schema.description, { message: 'Description is required.' });
-    maxLength(schema.description, 1000, { message: 'Description must be 1000 characters or fewer.' });
+    maxLength(schema.description, 500, { message: 'Description must be 500 characters or fewer.' });
     required(schema.ownerTeam, { message: 'Owner team is required.' });
     maxLength(schema.ownerTeam, 120, { message: 'Owner team must be 120 characters or fewer.' });
     required(schema.runbookUrl, { message: 'Runbook URL is required.' });
@@ -154,31 +162,49 @@ export class ApplicationListPage {
   }
 
   protected openCreateForm(): void {
+    this.loadingRegistration.set(false);
+    this.registrationLoadFailed.set(false);
     this.editing.set(null);
     this.formError.set('');
     this.saveNotice.set('');
     this.registrationResult.set(null);
-    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '' });
+    this.registrationValidation.set(null);
+    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '', criticality: 'MEDIUM' });
     this.registrationEnvironments.set([]);
     this.formOpen.set(true);
   }
 
-  protected openEditForm(application: ApplicationSummary): void {
+  protected async openEditForm(application: ApplicationSummary): Promise<void> {
     this.editing.set(application);
     this.formError.set('');
     this.saveNotice.set('');
     this.registrationResult.set(null);
-    this.applicationModel.set({
-      name: application.name,
-      description: application.description,
-      ownerTeam: application.ownerTeam,
-      runbookUrl: application.runbookUrl,
-    });
+    this.registrationValidation.set(null);
+    this.registrationEnvironments.set([]);
+    this.applicationModel.set({ name: application.name, description: application.description, ownerTeam: application.ownerTeam, runbookUrl: application.runbookUrl, criticality: application.criticality === 'HIGH' || application.criticality === 'CRITICAL' ? 'HIGH' : 'MEDIUM' });
+    this.loadingRegistration.set(true);
+    this.registrationLoadFailed.set(false);
+    this.formError.set('Loading complete registration…');
     this.formOpen.set(true);
+    try {
+      const registration = await this.api.registration(application.id);
+      this.applicationModel.set(registration.application);
+      this.registrationEnvironments.set(registration.environments.map((environment) => {
+        const { id, ...configuration } = environment;
+        void id;
+        return configuration;
+      }));
+      this.formError.set('');
+    } catch (error) {
+      this.registrationLoadFailed.set(true);
+      this.formError.set(this.getErrorMessage(error, 'The full registration could not be loaded.'));
+    } finally {
+      this.loadingRegistration.set(false);
+    }
   }
 
   protected closeForm(): void {
-    if (!this.submitting()) {
+    if (!this.submitting() && !this.loadingRegistration()) {
       this.formOpen.set(false);
     }
   }
@@ -196,7 +222,7 @@ export class ApplicationListPage {
       else if (!this.environmentSubmitting()) this.closeEnvironments();
       return;
     }
-    if (this.formOpen() && !this.submitting()) {
+    if (this.formOpen() && !this.submitting() && !this.loadingRegistration()) {
       event.preventDefault();
       this.closeForm();
     }
@@ -236,6 +262,7 @@ export class ApplicationListPage {
       id: 'application-registration-draft', name: input.name.trim() || 'New application',
       description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
       environments: [], createdAt: '', criticality: 'STANDARD', healthStatus: 'UNAVAILABLE',
+      monitoring: 'ACTIVE',
       environmentIds: [], openIncidentCount: 0, lastTelemetryAt: null, latestDeployment: null,
     };
   }
@@ -397,10 +424,18 @@ export class ApplicationListPage {
       const currentApplication = this.editing();
       try {
         if (currentApplication) {
-          await this.api.updateApplication(currentApplication.id, input, roleId);
+          const registration: RegistrationWriteInput = {
+            application: { ...input },
+            environments: this.registrationEnvironments(),
+          };
+          await this.api.updateRegistration(currentApplication.id, registration, roleId);
           this.saveNotice.set(`${input.name} was updated.`);
         } else {
-          const result = await this.api.createApplication({ ...input, environments: this.registrationEnvironments() }, roleId);
+          if (this.registrationEnvironments().length === 0) {
+            this.formError.set('Add at least one environment before registering the application.');
+            return;
+          }
+          const result = await this.api.createRegistration({ ...input, environments: this.registrationEnvironments() }, roleId);
           this.registrationResult.set(result);
           this.saveNotice.set(`${input.name} was registered successfully.`);
         }
@@ -413,6 +448,64 @@ export class ApplicationListPage {
         this.submitting.set(false);
       }
     });
+  }
+
+  protected async validateRegistration(): Promise<void> {
+    const roleId = this.role()?.id;
+    if (!roleId || !this.canManageApplications()) return;
+    this.validatingRegistration.set(true);
+    this.formError.set('');
+    try {
+      if (this.registrationEnvironments().length === 0) {
+        this.formError.set('Add at least one environment before validating the registration.');
+        return;
+      }
+      const input: RegistrationWriteInput = { application: this.applicationModel(), environments: this.registrationEnvironments() };
+      this.registrationValidation.set(await this.api.validateRegistration(input, roleId));
+    } catch (error) {
+      this.formError.set(this.getErrorMessage(error, 'The registration dry run could not be completed.'));
+    } finally {
+      this.validatingRegistration.set(false);
+    }
+  }
+
+  protected async toggleMonitoring(application: ApplicationSummary): Promise<void> {
+    const roleId = this.role()?.id;
+    if (!roleId || !this.canManageApplications()) return;
+    this.testingSource.set(`status:${application.id}`);
+    try {
+      await this.api.setApplicationMonitoring(application.id, application.monitoring === 'PAUSED', 'Changed from the applications registry', roleId);
+      this.applications.reload();
+      this.saveNotice.set(`${application.name} monitoring ${application.monitoring === 'PAUSED' ? 'resumed' : 'paused'}.`);
+    } catch (error) {
+      this.saveNotice.set(this.getErrorMessage(error, 'Monitoring status could not be changed.'));
+    } finally {
+      this.testingSource.set('');
+    }
+  }
+
+  protected async testSource(application: ApplicationSummary, environment: ApplicationEnvironment, source: string): Promise<void> {
+    const roleId = this.role()?.id;
+    if (!roleId || !this.canManageApplications()) return;
+    const key = `${environment.environmentId}:${source}`;
+    this.testingSource.set(key);
+    try {
+      const result = await this.api.testApplicationSource(application.id, environment.environmentId, source, roleId);
+      this.sourceTestResults.update((results) => ({ ...results, [key]: result }));
+    } catch (error) {
+      this.sourceTestResults.update((results) => ({ ...results, [key]: { source, result: 'FAILED', message: this.getErrorMessage(error, 'Connection test failed.'), checkedAt: new Date().toISOString() } }));
+    } finally {
+      this.testingSource.set('');
+    }
+  }
+
+  protected sourceTestKey(environment: ApplicationEnvironment, source: string): string {
+    return `${environment.environmentId}:${source}`;
+  }
+
+  protected testSourceForEnvironment(environment: ApplicationEnvironment, source: string): void {
+    const application = this.environmentTarget();
+    if (application) void this.testSource(application, environment, source);
   }
 
   protected requestDelete(application: ApplicationSummary): void {
