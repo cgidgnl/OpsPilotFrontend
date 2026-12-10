@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, min, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
+import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationRegistrationResponse, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
 import { PlatformApi } from '../../../data-access/platform-api';
 import { MockSessionService } from '../../../core/auth/mock-session.service';
 import { PageStateComponent } from '../../../shared/page-state/page-state';
@@ -68,6 +68,9 @@ export class ApplicationListPage {
   protected readonly formError = signal('');
   protected readonly deleteError = signal('');
   protected readonly saveNotice = signal('');
+  protected readonly registrationResult = signal<ApplicationRegistrationResponse | null>(null);
+  protected readonly registrationChecks = computed(() => Object.entries(this.registrationResult()?.checks ?? {})
+    .map(([name, status]) => ({ name, status })));
   protected readonly registrationEnvironments = signal<ApplicationEnvironmentWriteInput[]>([]);
   protected readonly registrationEnvironmentMode = signal(false);
   protected readonly registrationEnvironmentIndex = signal<number | null>(null);
@@ -154,6 +157,7 @@ export class ApplicationListPage {
     this.editing.set(null);
     this.formError.set('');
     this.saveNotice.set('');
+    this.registrationResult.set(null);
     this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '' });
     this.registrationEnvironments.set([]);
     this.formOpen.set(true);
@@ -163,6 +167,7 @@ export class ApplicationListPage {
     this.editing.set(application);
     this.formError.set('');
     this.saveNotice.set('');
+    this.registrationResult.set(null);
     this.applicationModel.set({
       name: application.name,
       description: application.description,
@@ -395,10 +400,12 @@ export class ApplicationListPage {
           await this.api.updateApplication(currentApplication.id, input, roleId);
           this.saveNotice.set(`${input.name} was updated.`);
         } else {
-          await this.api.createApplication({ ...input, environments: this.registrationEnvironments() }, roleId);
-          this.saveNotice.set(`${input.name} was registered. Its ID was generated automatically.`);
+          const result = await this.api.createApplication({ ...input, environments: this.registrationEnvironments() }, roleId);
+          this.registrationResult.set(result);
+          this.saveNotice.set(`${input.name} was registered successfully.`);
         }
         this.applications.reload();
+        this.environments.reload();
         this.formOpen.set(false);
       } catch (error) {
         this.formError.set(this.getErrorMessage(error, 'The application could not be saved.'));

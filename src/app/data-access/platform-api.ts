@@ -8,6 +8,7 @@ import {
   ApplicationEnvironment,
   ApplicationEnvironmentWriteInput,
   ApplicationList,
+  ApplicationRegistrationResponse,
   ApplicationSummary,
   ApplicationWriteInput,
   EnvironmentList,
@@ -43,9 +44,9 @@ export class PlatformApi {
     });
   }
 
-  createApplication(input: ApplicationCreateInput, roleId: string): Promise<ApplicationSummary> {
+  createApplication(input: ApplicationCreateInput, roleId: string): Promise<ApplicationRegistrationResponse> {
     return firstValueFrom(
-      this.http.post<ApplicationSummary>(`${MOCK_API_BASE_URL}/applications`, input, {
+      this.http.post<ApplicationRegistrationResponse>(`${MOCK_API_BASE_URL}/applications`, input, {
         headers: { 'X-Mock-Role': roleId },
       }),
     );

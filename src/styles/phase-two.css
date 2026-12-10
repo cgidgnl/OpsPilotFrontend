@@ -126,6 +126,23 @@
 .filter-panel input:focus-visible,
 .filter-panel select:focus-visible { outline: 3px solid #66b5ff; outline-offset: 2px; }
 .registry-summary { margin: 0 0 10px; font-size: var(--font-size-caption); }
+.registration-result { display: grid; gap: 13px; margin: 0 0 16px; padding: 18px; border: 1px solid var(--color-border); border-left: 4px solid var(--status-success); border-radius: var(--radius-medium); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.registration-result-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.registration-result-heading h2 { margin: 4px 0 0; color: var(--color-ink); font-size: 19px; }
+.registration-result-id { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; color: var(--color-muted); font-size: var(--font-size-caption); }
+.registration-result code { color: var(--color-ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+.registration-result-section h3 { margin: 0 0 8px; color: var(--color-ink); font-size: var(--font-size-supporting); }
+.registration-result-section > p { margin: 0; color: var(--color-muted); font-size: var(--font-size-caption); }
+.registration-result-section ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.registration-result-section li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-canvas); }
+.registration-result-section li strong { color: var(--color-ink); font-size: var(--font-size-caption); }
+.registration-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.registration-check { display: grid; gap: 5px; padding: 9px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-canvas); }
+.registration-check span { color: var(--color-muted); font-size: var(--font-size-caption); text-transform: capitalize; }
+.registration-check strong { color: var(--status-success); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+.registration-check--failed { border-color: color-mix(in srgb, var(--status-danger), transparent 55%); background: color-mix(in srgb, var(--status-danger), var(--color-surface) 94%); }
+.registration-check--failed strong { color: var(--status-danger); }
+.registration-result-note { margin: 0; color: var(--color-muted); font-size: var(--font-size-caption); }
 .registry-table-scroll { border: 1px solid var(--color-border); border-radius: var(--radius-medium); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .registry-table { min-width: 800px; }
 .application-name-link { font-size: var(--font-size-supporting); font-weight: 700; }

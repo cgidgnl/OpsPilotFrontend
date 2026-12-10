@@ -374,7 +374,21 @@ async function createApplication(request, response) {
     latestDeployment: null,
   };
   applicationsById.set(application.id, application);
-  sendJson(response, 201, application);
+  const sourceConfigured = (source) => configuredEnvironments.some((environment) => environment.sources[source]);
+  const checks = {
+    health: configuredEnvironments.length ? 'OK' : 'NOT_CONFIGURED',
+    metrics: configuredEnvironments.length ? 'OK' : 'NOT_CONFIGURED',
+    splunk: sourceConfigured('splunk') ? 'OK' : 'NOT_CONFIGURED',
+    github: sourceConfigured('github') ? 'FAILED: repository not found' : 'NOT_CONFIGURED',
+    azureDevOps: sourceConfigured('azureDevOps') ? 'OK' : 'NOT_CONFIGURED',
+  };
+  if (sourceConfigured('loki')) checks.loki = 'OK';
+  if (sourceConfigured('prometheus')) checks.prometheus = 'OK';
+  sendJson(response, 201, {
+    applicationId: application.id,
+    environments: configuredEnvironments.map(({ environmentId, name }) => ({ id: environmentId, name })),
+    checks,
+  });
 }
 
 async function updateApplication(request, response, applicationId) {

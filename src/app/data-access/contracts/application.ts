@@ -54,6 +54,12 @@ export interface ApplicationCreateInput extends ApplicationWriteInput {
   environments: ApplicationEnvironmentWriteInput[];
 }
 
+export interface ApplicationRegistrationResponse {
+  applicationId: string;
+  environments: Array<{ id: string; name: string }>;
+  checks: Record<string, string>;
+}
+
 export interface ApplicationList {
   items: ApplicationSummary[];
   generatedAt: string;

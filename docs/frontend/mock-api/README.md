@@ -26,7 +26,8 @@ Integrations/configuration, chat, notifications, and feedback remain outside the
 
 - The Angular POC currently targets `http://127.0.0.1:4301/api/v1`; replace this development constant with deployment configuration before production.
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
-- Application updates accept `name`, `description`, `ownerTeam`, and `runbookUrl`. Registration also accepts an `environments` array, so the application and its initial environment configurations are created together. The API generates unique UUIDs for `id`, `createdAt`, and each `environmentId`; callers cannot supply these fields. Duplicate application names return `409`.
+- Application updates accept `name`, `description`, `ownerTeam`, and `runbookUrl`. Registration also accepts an `environments` array, so the application and its initial environment configurations are created together. The API generates the application UUID and `createdAt`, plus an `id` for each returned environment; callers cannot supply these fields. Duplicate application names return `409`.
+- Successful registration returns `applicationId`, an `environments` array of `{id, name}`, and a `checks` map. These checks are deterministic mock outcomes for the UI; they do not contact application endpoints or external source services. A configured GitHub source uses the sample result `FAILED: repository not found`.
 - Application environment configurations are managed under `/applications/{applicationId}/environments`. Create and update requests include endpoint paths, anomaly thresholds, Splunk/GitHub/Azure DevOps references, runbooks, notification targets, and enabled state. The API generates `environmentId`; names must be unique within an application. Only secret references are accepted; never send secret values to the browser or mock API.
 - Source connector settings inside an environment are optional. The frontend can add, edit, or remove Splunk, GitHub, Azure DevOps, Loki, and Prometheus configuration; saving the environment persists the connector changes.
 - Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the POC role UI and is not production authorization.
@@ -45,6 +46,7 @@ Integrations/configuration, chat, notifications, and feedback remain outside the
 | Overview with data | `fixtures/dashboard-summary.json` |
 | Application registry | `fixtures/applications.json` |
 | Application detail | `fixtures/application-detail-checkout-api.json` (representative contract example) |
+| Application registration result | `fixtures/application-registration-response.json` |
 | Environment choices | `fixtures/environments.json` |
 | Incident list with results | `fixtures/incident-list.json` |
 | Incident list with no results | `fixtures/incident-list-empty.json` |
@@ -98,7 +100,7 @@ The form and POST request contain editable metadata and an optional array of env
 }
 ```
 
-The mock API returns the metadata with a generated UUID `id`, generated `createdAt`, and POC defaults. Editing preserves `id` and `createdAt`; deleting removes the record from the current mock server process. Per-environment anomaly settings are configured within each entry in `environments`.
+The mock API creates the application with a generated UUID and timestamp, then returns the registration response containing `applicationId`, generated environment IDs and names, and simulated checks. Editing preserves the application `id` and `createdAt`; deleting removes the record from the current mock server process. Per-environment anomaly settings are configured within each entry in `environments`.
 
 ### Application environment configuration
 

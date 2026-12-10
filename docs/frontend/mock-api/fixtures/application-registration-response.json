@@ -1,0 +1,16 @@
+{
+  "applicationId": "6f1d2c34-8a5b-4e7f-9c10-2b3a4d5e6f70",
+  "environments": [
+    {
+      "id": "b7e9a1c2-3d4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "name": "prod"
+    }
+  ],
+  "checks": {
+    "health": "OK",
+    "metrics": "OK",
+    "splunk": "OK",
+    "github": "FAILED: repository not found",
+    "azureDevOps": "OK"
+  }
+}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OpsPilot AI Frontend Mock API
-  version: 0.6.0-draft
+  version: 0.7.0-draft
   description: >-
     Provisional frontend POC contract for overview, applications, environments,
     incident triage, incident detail, and human decision submission. This draft
@@ -69,7 +69,7 @@ paths:
       tags: [Applications]
       operationId: registerApplication
       summary: Register an application and generate its unique identifier
-      description: The client supplies application metadata and optional environment configurations. The mock API generates application id, createdAt, and each environmentId.
+      description: The client supplies application metadata and environment configurations. The API generates IDs and returns a registration summary with mock configuration check results.
       requestBody:
         required: true
         content:
@@ -86,11 +86,14 @@ paths:
                   environments: []
       responses:
         '201':
-          description: Application registered with a generated UUID and timestamp.
+          description: Application created. Returns its ID, environment IDs and names, and simulated configuration checks.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationSummary'
+                $ref: '#/components/schemas/ApplicationRegistrationResponse'
+              examples:
+                registrationResult:
+                  externalValue: ./fixtures/application-registration-response.json
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
@@ -627,6 +630,23 @@ components:
           type: array
           maxItems: 30
           items: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
+    ApplicationRegistrationResponse:
+      type: object
+      required: [applicationId, environments, checks]
+      properties:
+        applicationId: { type: string, format: uuid }
+        environments:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+        checks:
+          type: object
+          description: Simulated local checks; no remote application or source endpoints are contacted.
+          additionalProperties: { type: string }
     ApplicationEnvironmentWriteInput:
       type: object
       additionalProperties: false
