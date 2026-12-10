@@ -4,6 +4,7 @@ import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   ApplicationDetail,
+  ApplicationCreateInput,
   ApplicationEnvironment,
   ApplicationEnvironmentWriteInput,
   ApplicationList,
@@ -42,7 +43,7 @@ export class PlatformApi {
     });
   }
 
-  createApplication(input: ApplicationWriteInput, roleId: string): Promise<ApplicationSummary> {
+  createApplication(input: ApplicationCreateInput, roleId: string): Promise<ApplicationSummary> {
     return firstValueFrom(
       this.http.post<ApplicationSummary>(`${MOCK_API_BASE_URL}/applications`, input, {
         headers: { 'X-Mock-Role': roleId },

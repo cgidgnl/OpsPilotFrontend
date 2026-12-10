@@ -91,8 +91,9 @@ function applyApplicationWriteRole(request, response) {
   return true;
 }
 
-function validateApplicationInput(body, response) {
-  const allowedFields = new Set(['name', 'description', 'ownerTeam', 'runbookUrl', 'metrics']);
+function validateApplicationInput(body, response, includeEnvironments = false) {
+  const allowedFields = new Set(['name', 'description', 'ownerTeam', 'runbookUrl']);
+  if (includeEnvironments) allowedFields.add('environments');
   const fieldErrors = [];
 
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -123,33 +124,8 @@ function validateApplicationInput(body, response) {
     fieldErrors.push({ field: 'runbookUrl', code: 'INVALID_RUNBOOK_URL', message: 'Enter a valid HTTP or HTTPS runbook URL.' });
   }
 
-  const metrics = body.metrics ?? [];
-  const validOperators = new Set(['>', '>=', '<', '<=']);
-  const validSeverities = new Set(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
-  if (!Array.isArray(metrics) || metrics.length > 30) {
-    fieldErrors.push({ field: 'metrics', code: 'INVALID_METRICS', message: 'Provide up to 30 metric conditions.' });
-  } else {
-    metrics.forEach((metric, index) => {
-      if (!metric || typeof metric !== 'object' || Array.isArray(metric)) {
-        fieldErrors.push({ field: `metrics[${index}]`, code: 'INVALID_METRIC', message: 'Metric condition must be an object.' });
-        return;
-      }
-      if (typeof metric.metricKey !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_.-]{0,119}$/.test(metric.metricKey.trim())) {
-        fieldErrors.push({ field: `metrics[${index}].metricKey`, code: 'INVALID_METRIC_KEY', message: 'Use a metric name such as http.server.requests.p95.' });
-      }
-      if (!validOperators.has(metric.operator)) {
-        fieldErrors.push({ field: `metrics[${index}].operator`, code: 'INVALID_OPERATOR', message: 'Choose a supported comparison operator.' });
-      }
-      if (typeof metric.threshold !== 'number' || !Number.isFinite(metric.threshold)) {
-        fieldErrors.push({ field: `metrics[${index}].threshold`, code: 'INVALID_THRESHOLD', message: 'Threshold must be a finite number.' });
-      }
-      if (typeof metric.unit !== 'string' || metric.unit.length > 24) {
-        fieldErrors.push({ field: `metrics[${index}].unit`, code: 'INVALID_UNIT', message: 'Unit must be 24 characters or fewer.' });
-      }
-      if (!validSeverities.has(metric.severity)) {
-        fieldErrors.push({ field: `metrics[${index}].severity`, code: 'INVALID_SEVERITY', message: 'Choose a supported incident severity.' });
-      }
-    });
+  if (includeEnvironments && body.environments !== undefined && (!Array.isArray(body.environments) || body.environments.length > 30)) {
+    fieldErrors.push({ field: 'environments', code: 'INVALID_ENVIRONMENTS', message: 'Provide up to 30 environment configurations.' });
   }
 
   if (fieldErrors.length > 0) {
@@ -162,15 +138,28 @@ function validateApplicationInput(body, response) {
     return null;
   }
 
-  return {
+  const normalized = {
     name: name.trim(),
     description: description.trim(),
     ownerTeam: ownerTeam.trim(),
     runbookUrl: runbookUrl.trim(),
-    metrics: metrics.map(({ metricKey, operator, threshold, unit, severity }) => ({
-      metricKey: metricKey.trim(), operator, threshold, unit: unit.trim(), severity,
-    })),
   };
+  if (!includeEnvironments) return normalized;
+
+  const normalizedEnvironments = [];
+  const environmentNames = new Set();
+  for (const [index, environmentInput] of (body.environments ?? []).entries()) {
+    const environment = validateEnvironmentInput(environmentInput, response);
+    if (!environment) return null;
+    const normalizedName = environment.name.toLowerCase();
+    if (environmentNames.has(normalizedName)) {
+      sendError(response, 409, 'ENVIRONMENT_NAME_EXISTS', `Environment names must be unique within an application (duplicate at index ${index}).`);
+      return null;
+    }
+    environmentNames.add(normalizedName);
+    normalizedEnvironments.push(environment);
+  }
+  return { ...normalized, environments: normalizedEnvironments };
 }
 
 function validateEnvironmentInput(body, response) {
@@ -362,7 +351,7 @@ function hasDuplicateApplicationName(name, exceptId = null) {
 
 async function createApplication(request, response) {
   if (!applyApplicationWriteRole(request, response)) return;
-  const input = validateApplicationInput(await readJsonBody(request), response);
+  const input = validateApplicationInput(await readJsonBody(request), response, true);
   if (!input) return;
   if (hasDuplicateApplicationName(input.name)) {
     sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
@@ -370,14 +359,16 @@ async function createApplication(request, response) {
   }
 
   const createdAt = new Date().toISOString();
+  const { environments: environmentInputs, ...metadata } = input;
+  const configuredEnvironments = environmentInputs.map((environment) => ({ environmentId: randomUUID(), ...environment }));
   const application = {
     id: randomUUID(),
-    ...input,
+    ...metadata,
     createdAt,
     criticality: 'STANDARD',
     healthStatus: 'UNAVAILABLE',
-    environments: [],
-    environmentIds: [],
+    environments: configuredEnvironments,
+    environmentIds: [...new Set(configuredEnvironments.map((environment) => environmentKey(environment.name)))],
     openIncidentCount: 0,
     lastTelemetryAt: null,
     latestDeployment: null,
@@ -574,8 +565,8 @@ function getApplicationDetail(applicationId) {
     return null;
   }
 
-  const environmentSummaries = fixtures.environments.items
-    .filter((environment) => environment.applicationIds?.includes(applicationId) ?? application.environmentIds.includes(environment.environmentId))
+  const environmentSummaries = listEnvironments().items
+    .filter((environment) => application.environmentIds.includes(environment.environmentId))
     .map(({ environmentId, name, description, status }) => ({ environmentId, name, description, status }));
   const relatedIncidents = fixtures.incidents.items
     .filter((incident) => incident.applicationId === applicationId || incident.application === application.name)

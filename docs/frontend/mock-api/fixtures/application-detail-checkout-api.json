@@ -136,22 +136,6 @@
       "updatedAt": "2026-11-20T09:27:40Z"
     }
   ],
-  "metrics": [
-    {
-      "metricKey": "http.server.requests.p95",
-      "operator": ">",
-      "threshold": 800,
-      "unit": "ms",
-      "severity": "HIGH"
-    },
-    {
-      "metricKey": "http.server.error.rate",
-      "operator": ">=",
-      "threshold": 5,
-      "unit": "%",
-      "severity": "CRITICAL"
-    }
-  ],
   "environmentSummaries": [
     {
       "environmentId": "production",

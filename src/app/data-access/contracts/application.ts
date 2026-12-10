@@ -6,7 +6,6 @@ export interface ApplicationSummary {
   description: string;
   ownerTeam: string;
   runbookUrl: string;
-  metrics: ApplicationMetricRule[];
   environments: ApplicationEnvironment[];
   createdAt: string;
   criticality: 'CRITICAL' | 'HIGH' | 'STANDARD';
@@ -23,20 +22,11 @@ export interface ApplicationSummary {
   } | null;
 }
 
-export interface ApplicationMetricRule {
-  metricKey: string;
-  operator: '>' | '>=' | '<' | '<=';
-  threshold: number;
-  unit: string;
-  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-}
-
 export interface ApplicationWriteInput {
   name: string;
   description: string;
   ownerTeam: string;
   runbookUrl: string;
-  metrics: ApplicationMetricRule[];
 }
 
 export interface ApplicationEnvironment {
@@ -60,6 +50,9 @@ export interface ApplicationEnvironment {
 }
 
 export type ApplicationEnvironmentWriteInput = Omit<ApplicationEnvironment, 'environmentId'>;
+export interface ApplicationCreateInput extends ApplicationWriteInput {
+  environments: ApplicationEnvironmentWriteInput[];
+}
 
 export interface ApplicationList {
   items: ApplicationSummary[];

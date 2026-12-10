@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, maxLength, min, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationMetricRule, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
+import { ApplicationEnvironment, ApplicationEnvironmentWriteInput, ApplicationHealth, ApplicationSummary, ApplicationWriteInput } from '../../../data-access/contracts/application';
 import { PlatformApi } from '../../../data-access/platform-api';
 import { MockSessionService } from '../../../core/auth/mock-session.service';
 import { PageStateComponent } from '../../../shared/page-state/page-state';
@@ -34,6 +34,7 @@ type DataSourceType = 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus
 type DeleteRequest =
   | { kind: 'application'; application: ApplicationSummary }
   | { kind: 'environment'; application: ApplicationSummary; environment: ApplicationEnvironment }
+  | { kind: 'registration-environment'; index: number; environmentName: string }
   | { kind: 'source'; source: DataSourceType; environmentName: string };
 
 @Component({
@@ -67,6 +68,9 @@ export class ApplicationListPage {
   protected readonly formError = signal('');
   protected readonly deleteError = signal('');
   protected readonly saveNotice = signal('');
+  protected readonly registrationEnvironments = signal<ApplicationEnvironmentWriteInput[]>([]);
+  protected readonly registrationEnvironmentMode = signal(false);
+  protected readonly registrationEnvironmentIndex = signal<number | null>(null);
   protected readonly environmentTarget = signal<ApplicationSummary | null>(null);
   protected readonly environmentEntries = signal<ApplicationEnvironment[]>([]);
   protected readonly environmentEditorOpen = signal(false);
@@ -99,7 +103,6 @@ export class ApplicationListPage {
     description: '',
     ownerTeam: '',
     runbookUrl: '',
-    metrics: [],
   });
   protected readonly applicationForm = form(this.applicationModel, (schema) => {
     required(schema.name, { message: 'Application name is required.' });
@@ -151,7 +154,8 @@ export class ApplicationListPage {
     this.editing.set(null);
     this.formError.set('');
     this.saveNotice.set('');
-    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '', metrics: [] });
+    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '' });
+    this.registrationEnvironments.set([]);
     this.formOpen.set(true);
   }
 
@@ -164,7 +168,6 @@ export class ApplicationListPage {
       description: application.description,
       ownerTeam: application.ownerTeam,
       runbookUrl: application.runbookUrl,
-      metrics: application.metrics.map((metric) => ({ ...metric })),
     });
     this.formOpen.set(true);
   }
@@ -183,7 +186,8 @@ export class ApplicationListPage {
     }
     if (this.environmentTarget()) {
       event.preventDefault();
-      if (this.environmentEditorOpen() && !this.environmentSubmitting()) this.environmentEditorOpen.set(false);
+      if (this.registrationEnvironmentMode() && !this.environmentSubmitting()) this.closeEnvironments();
+      else if (this.environmentEditorOpen() && !this.environmentSubmitting()) this.environmentEditorOpen.set(false);
       else if (!this.environmentSubmitting()) this.closeEnvironments();
       return;
     }
@@ -194,6 +198,7 @@ export class ApplicationListPage {
   }
 
   protected openEnvironments(application: ApplicationSummary): void {
+    this.registrationEnvironmentMode.set(false);
     this.environmentTarget.set(application);
     this.environmentEntries.set(application.environments ?? []);
     this.environmentEditorOpen.set(false);
@@ -201,7 +206,33 @@ export class ApplicationListPage {
   }
 
   protected closeEnvironments(): void {
-    if (!this.environmentSubmitting()) this.environmentTarget.set(null);
+    if (!this.environmentSubmitting()) {
+      this.environmentTarget.set(null);
+      this.registrationEnvironmentMode.set(false);
+      this.registrationEnvironmentIndex.set(null);
+    }
+  }
+
+  protected openRegistrationEnvironmentForm(index?: number): void {
+    this.registrationEnvironmentMode.set(true);
+    this.registrationEnvironmentIndex.set(index ?? null);
+    this.editingEnvironment.set(null);
+    this.environmentError.set('');
+    this.environmentEntries.set([]);
+    const existing = index === undefined ? undefined : this.registrationEnvironments()[index];
+    this.environmentModel.set(existing ? this.toEnvironmentDraft(existing) : emptyEnvironmentDraft());
+    this.environmentTarget.set(this.registrationApplicationSummary());
+    this.environmentEditorOpen.set(true);
+  }
+
+  private registrationApplicationSummary(): ApplicationSummary {
+    const input = this.applicationModel();
+    return {
+      id: 'application-registration-draft', name: input.name.trim() || 'New application',
+      description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
+      environments: [], createdAt: '', criticality: 'STANDARD', healthStatus: 'UNAVAILABLE',
+      environmentIds: [], openIncidentCount: 0, lastTelemetryAt: null, latestDeployment: null,
+    };
   }
 
   protected openEnvironmentForm(environment?: ApplicationEnvironment): void {
@@ -212,7 +243,9 @@ export class ApplicationListPage {
   }
 
   protected closeEnvironmentForm(): void {
-    if (!this.environmentSubmitting()) this.environmentEditorOpen.set(false);
+    if (this.environmentSubmitting()) return;
+    if (this.registrationEnvironmentMode()) this.closeEnvironments();
+    else this.environmentEditorOpen.set(false);
   }
 
   protected async saveEnvironment(event: SubmitEvent): Promise<void> {
@@ -226,6 +259,18 @@ export class ApplicationListPage {
       this.environmentError.set('');
       try {
         const input = this.toEnvironmentInput(this.environmentModel());
+        if (this.registrationEnvironmentMode()) {
+          const index = this.registrationEnvironmentIndex();
+          this.registrationEnvironments.update((items) => index === null
+            ? [...items, input]
+            : items.map((item, itemIndex) => itemIndex === index ? input : item));
+          this.environmentTarget.set(null);
+          this.environmentEditorOpen.set(false);
+          this.registrationEnvironmentMode.set(false);
+          this.registrationEnvironmentIndex.set(null);
+          this.saveNotice.set(`${input.name} environment ${index === null ? 'added to' : 'updated in'} the application registration form.`);
+          return;
+        }
         const current = this.editingEnvironment();
         const saved = current
           ? await this.api.updateApplicationEnvironment(application.id, current.environmentId, input, roleId)
@@ -253,7 +298,14 @@ export class ApplicationListPage {
     this.deleteConfirmationText.set('');
   }
 
-  private toEnvironmentDraft(environment: ApplicationEnvironment): EnvironmentDraft {
+  protected requestDeleteRegistrationEnvironment(index: number): void {
+    const environment = this.registrationEnvironments()[index];
+    if (!environment) return;
+    this.deleteConfirmationText.set('');
+    this.pendingDelete.set({ kind: 'registration-environment', index, environmentName: environment.name });
+  }
+
+  private toEnvironmentDraft(environment: ApplicationEnvironmentWriteInput): EnvironmentDraft {
     const channels = environment.notifications.channels;
     const splunk = environment.sources.splunk;
     const github = environment.sources.github;
@@ -328,27 +380,6 @@ export class ApplicationListPage {
     };
   }
 
-  protected addMetricRule(): void {
-    this.applicationModel.update((model) => ({
-      ...model,
-      metrics: [...model.metrics, { metricKey: '', operator: '>', threshold: 0, unit: '', severity: 'HIGH' }],
-    }));
-  }
-
-  protected removeMetricRule(index: number): void {
-    this.applicationModel.update((model) => ({ ...model, metrics: model.metrics.filter((_, itemIndex) => itemIndex !== index) }));
-  }
-
-  protected updateMetricRule(index: number, key: keyof ApplicationMetricRule, event: Event): void {
-    const target = event.target as HTMLInputElement | HTMLSelectElement;
-    this.applicationModel.update((model) => ({
-      ...model,
-      metrics: model.metrics.map((metric, itemIndex) => itemIndex === index
-        ? { ...metric, [key]: key === 'threshold' ? (target as HTMLInputElement).valueAsNumber : target.value }
-        : metric),
-    }));
-  }
-
   protected saveApplication(event: SubmitEvent): void {
     event.preventDefault();
     submit(this.applicationForm, async () => {
@@ -364,7 +395,7 @@ export class ApplicationListPage {
           await this.api.updateApplication(currentApplication.id, input, roleId);
           this.saveNotice.set(`${input.name} was updated.`);
         } else {
-          await this.api.createApplication(input, roleId);
+          await this.api.createApplication({ ...input, environments: this.registrationEnvironments() }, roleId);
           this.saveNotice.set(`${input.name} was registered. Its ID was generated automatically.`);
         }
         this.applications.reload();
@@ -398,6 +429,7 @@ export class ApplicationListPage {
     switch (this.pendingDelete()?.kind) {
       case 'application': return 'Delete application?';
       case 'environment': return 'Delete environment?';
+      case 'registration-environment': return 'Remove environment from registration?';
       case 'source': return 'Delete data source?';
       default: return 'Confirm deletion';
     }
@@ -411,6 +443,9 @@ export class ApplicationListPage {
     }
     if (request.kind === 'environment') {
       return `This will remove the ${request.environment.name} environment, including its endpoint, incident, source, runbook, and notification settings, from ${request.application.name}. This cannot be undone until the mock server restarts.`;
+    }
+    if (request.kind === 'registration-environment') {
+      return `This removes ${request.environmentName} from the new application draft. It has not been saved to the mock API yet.`;
     }
     return `This removes the ${this.sourceLabel(request.source)} configuration from ${request.environmentName || 'this environment'} in the current form. It will be applied when you save the environment; cancel the environment form to discard this change.`;
   }
@@ -441,6 +476,9 @@ export class ApplicationListPage {
         this.applications.reload();
         this.environments.reload();
         this.saveNotice.set(`${request.environment.name} environment was deleted from ${request.application.name}.`);
+      } else if (request.kind === 'registration-environment') {
+        this.registrationEnvironments.update((items) => items.filter((_, index) => index !== request.index));
+        this.saveNotice.set(`${request.environmentName} was removed from the application registration draft.`);
       } else {
         this.applyRemoveDataSource(request.source);
         this.saveNotice.set(`${this.sourceLabel(request.source)} source removed from the environment form. Save the environment to apply this change.`);

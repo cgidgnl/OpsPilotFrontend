@@ -62,51 +62,26 @@
           }
         </label>
 
-        <section class="metric-rule-section" aria-labelledby="metric-rules-title">
-          <div class="metric-rule-heading">
-            <div>
-              <h3 id="metric-rules-title">Incident metric conditions</h3>
-              <p>These rules describe when incoming telemetry should raise an application incident.</p>
+        @if (!editing()) {
+          <section class="registration-environments" aria-labelledby="registration-environments-title">
+            <div class="registration-environments-heading">
+              <div><h3 id="registration-environments-title">Environments</h3><p>Configure deployment endpoints, anomaly detection, data sources, runbooks, and notifications.</p></div>
+              <button class="secondary-action" type="button" (click)="openRegistrationEnvironmentForm()">Add</button>
             </div>
-            <button class="secondary-action" type="button" (click)="addMetricRule()">Add condition</button>
-          </div>
-          @if (applicationModel().metrics.length === 0) {
-            <p class="metric-rules-empty">No metric conditions configured.</p>
-          }
-          @for (metric of applicationModel().metrics; track $index; let index = $index) {
-            <fieldset class="metric-rule-card">
-              <legend>Condition {{ index + 1 }}</legend>
-              <label>
-                <span>Metric key</span>
-                <input type="text" placeholder="http.server.requests.p95" [value]="metric.metricKey" (input)="updateMetricRule(index, 'metricKey', $event)" />
-              </label>
-              <label>
-                <span>Operator</span>
-                <select [value]="metric.operator" (change)="updateMetricRule(index, 'operator', $event)">
-                  <option value=">">Greater than (&gt;)</option>
-                  <option value=">=">At least (&gt;=)</option>
-                  <option value="<">Less than (&lt;)</option>
-                  <option value="<=">At most (&lt;=)</option>
-                </select>
-              </label>
-              <label>
-                <span>Threshold</span>
-                <input type="number" step="any" [value]="metric.threshold" (input)="updateMetricRule(index, 'threshold', $event)" />
-              </label>
-              <label>
-                <span>Unit</span>
-                <input type="text" placeholder="ms, %, count" [value]="metric.unit" (input)="updateMetricRule(index, 'unit', $event)" />
-              </label>
-              <label>
-                <span>Incident severity</span>
-                <select [value]="metric.severity" (change)="updateMetricRule(index, 'severity', $event)">
-                  <option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option>
-                </select>
-              </label>
-              <button class="table-action table-action--danger metric-remove" type="button" (click)="removeMetricRule(index)">Remove condition</button>
-            </fieldset>
-          }
-        </section>
+            @if (registrationEnvironments().length === 0) {
+              <p class="registration-environments-empty">No environments added. You can register the application first and configure environments later.</p>
+            }
+            @for (environment of registrationEnvironments(); track $index; let index = $index) {
+              <article class="registration-environment-item">
+                <div><strong>{{ environment.name }}</strong><span>{{ environment.baseUrl }}</span></div>
+                <div class="row-actions">
+                  <button class="table-action" type="button" (click)="openRegistrationEnvironmentForm(index)">Update</button>
+                  <button class="table-action table-action--danger" type="button" (click)="requestDeleteRegistrationEnvironment(index)">Delete</button>
+                </div>
+              </article>
+            }
+          </section>
+        }
 
         @if (formError()) {
           <p class="action-error form-error" role="alert">{{ formError() }}</p>
@@ -129,7 +104,7 @@
         <header class="drawer-heading">
           <div>
             <p class="panel-eyebrow">{{ application.name }}</p>
-            <h2 id="environment-drawer-title">{{ environmentEditorOpen() ? (editingEnvironment() ? 'Update environment' : 'Add environment') : 'Environments' }}</h2>
+            <h2 id="environment-drawer-title">{{ environmentEditorOpen() ? (registrationEnvironmentMode() ? (registrationEnvironmentIndex() === null ? 'Add environment' : 'Update environment draft') : (editingEnvironment() ? 'Update environment' : 'Add environment')) : 'Environments' }}</h2>
             @if (!environmentEditorOpen()) { <p>Configure endpoints, anomaly detection, data sources, and notifications for this application.</p> }
           </div>
           <button class="drawer-close" type="button" aria-label="Close" [disabled]="environmentSubmitting()" (click)="closeEnvironments()">×</button>
@@ -231,7 +206,7 @@
             @if (environmentError()) { <p class="action-error form-error" role="alert">{{ environmentError() }}</p> }
             <div class="form-actions">
               <button class="secondary-action" type="button" [disabled]="environmentSubmitting()" (click)="closeEnvironmentForm()">Cancel</button>
-              <button class="primary-action" type="submit" [disabled]="environmentSubmitting()">{{ environmentSubmitting() ? 'Saving…' : editingEnvironment() ? 'Update environment' : 'Add environment' }}</button>
+              <button class="primary-action" type="submit" [disabled]="environmentSubmitting()">{{ environmentSubmitting() ? 'Saving…' : registrationEnvironmentMode() ? (registrationEnvironmentIndex() === null ? 'Add environment' : 'Update environment') : editingEnvironment() ? 'Update environment' : 'Add environment' }}</button>
             </div>
           </form>
         }
