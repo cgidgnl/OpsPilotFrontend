@@ -332,7 +332,6 @@
               <th scope="col">Health</th>
               <th scope="col">Monitoring</th>
               <th scope="col">Criticality</th>
-              <th scope="col">Environments</th>
               <th scope="col">Open incidents</th>
               <th scope="col">Last telemetry</th>
               @if (canManageApplications()) { <th scope="col">Actions</th> }
@@ -348,7 +347,6 @@
                 <td><span [class]="'status-pill status-pill--' + application.healthStatus.toLowerCase()">{{ application.healthStatus }}</span></td>
                 <td><span class="status-pill" [class.status-pill--active]="application.monitoring !== 'PAUSED'" [class.status-pill--unavailable]="application.monitoring === 'PAUSED'">{{ application.monitoring || 'ACTIVE' }}</span></td>
                 <td>{{ application.criticality }}</td>
-                <td>{{ application.environments.length }}</td>
                 <td>{{ application.openIncidentCount }}</td>
                 <td>
                   @if (application.lastTelemetryAt) {
@@ -357,7 +355,7 @@
                 </td>
                 @if (canManageApplications()) {
                   <td class="row-actions">
-                    <button class="table-action" type="button" (click)="openEnvironments(application)">Environments</button>
+                    <button class="table-action" type="button" (click)="openEnvironments(application)">Environments ({{ application.environments.length }})</button>
                     <button class="table-action" type="button" (click)="openEditForm(application)">Edit</button>
                     <button class="table-action" type="button" [disabled]="testingSource() === 'status:' + application.id" (click)="toggleMonitoring(application)">{{ application.monitoring === 'PAUSED' ? 'Resume' : 'Pause' }}</button>
                     <button class="table-action table-action--danger" type="button" [disabled]="deleting()" (click)="requestDelete(application)">Delete</button>
