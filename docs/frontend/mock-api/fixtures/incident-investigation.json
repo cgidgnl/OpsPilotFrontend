@@ -1,0 +1,23 @@
+{
+  "incidentId": "inc-2026-1042",
+  "status": "COMPLETED",
+  "likelyCause": "Timeouts calling payments-service began right after deployment 118.",
+  "confidence": "MEDIUM",
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "Splunk",
+      "summary": "OrderTimeout x412, first seen 09:08.",
+      "link": "https://splunk.example/search?sid=abc"
+    },
+    {
+      "id": "e2",
+      "source": "Azure DevOps",
+      "summary": "Deployment 118 finished at 09:05.",
+      "link": "https://dev.azure.com/my-org/banking/_build/results?buildId=118"
+    }
+  ],
+  "recommendedAction": "Review deployment 118 and consider rolling it back.",
+  "unknowns": ["No GitHub changes were found for this time window."],
+  "completedAt": "2026-11-20T09:27:40Z"
+}

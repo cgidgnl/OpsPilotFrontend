@@ -1,0 +1,169 @@
+<section class="section-page incident-detail-page" aria-labelledby="incident-detail-title">
+  @if (incident.isLoading()) {
+    <app-page-state state="loading" title="Loading incident" description="Retrieving incident, investigation, and review history." />
+  } @else if (incident.error()) {
+    <app-page-state state="error" title="Incident details are unavailable" description="The incident could not be loaded from the platform API." actionLabel="Retry" (action)="incident.reload()" />
+    <a class="back-link" routerLink="/incidents">← Back to incidents</a>
+  } @else if (incident.hasValue()) {
+    @let item = incident.value();
+    <header class="section-page-heading incident-detail-heading">
+      <p class="section-breadcrumb"><a routerLink="/incidents">INCIDENTS</a> <span aria-hidden="true">/</span> {{ item.id }}</p>
+      <div class="incident-detail-title-row">
+        <div>
+          <h1 id="incident-detail-title">{{ titleFor(item.type) }} <span>·</span> {{ item.application }}</h1>
+          <p>{{ item.id }} <span aria-hidden="true">·</span> Opened <time [attr.datetime]="item.openedAt">{{ item.openedAt | date: 'medium' }}</time></p>
+        </div>
+        <div class="incident-detail-state">
+          <span class="incident-status-pill" [class.incident-status-pill--closed]="item.status === 'CLOSED'">{{ item.status }}</span>
+          <span class="incident-stage-pill">{{ titleFor(item.stage) }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="incident-detail-facts" aria-label="Incident summary">
+      <div><span>Application</span><strong>{{ item.application }}</strong></div>
+      <div><span>Environment</span><strong>{{ item.environment }}</strong></div>
+      <div><span>Events observed</span><strong>{{ item.eventCount }}</strong></div>
+      <div><span>Sources read</span><strong>{{ item.sourcesRead.length }}</strong></div>
+    </div>
+
+    <div class="incident-source-summary">
+      <div><span class="incident-summary-label">Sources read</span>
+        @if (item.sourcesRead.length) {
+          <ul>@for (source of item.sourcesRead; track source) { <li>{{ source }}</li> }</ul>
+        } @else { <span class="incident-summary-muted">None</span> }
+      </div>
+      <div><span class="incident-summary-label">Sources failed</span>
+        @if (item.sourcesFailed.length) {
+          <ul class="incident-failed-sources">@for (source of item.sourcesFailed; track source) { <li>{{ source }}</li> }</ul>
+        } @else { <span class="incident-summary-muted">None</span> }
+      </div>
+    </div>
+
+    <div class="incident-detail-grid">
+      <section class="data-panel investigation-panel" aria-labelledby="investigation-title">
+        <div class="incident-panel-heading">
+          <div><p class="panel-eyebrow">AI INVESTIGATION</p><h2 id="investigation-title">Investigation</h2></div>
+          @if (investigation.hasValue()) { <span class="incident-investigation-state">{{ titleFor(investigation.value().status) }}</span> }
+        </div>
+        @if (investigation.isLoading()) {
+          <p class="inline-state">Loading investigation results…</p>
+        } @else if (investigation.error()) {
+          <div class="incident-inline-error" role="alert">Investigation could not be loaded. <button class="text-action" type="button" (click)="investigation.reload()">Retry</button></div>
+        } @else if (investigation.hasValue()) {
+          @let result = investigation.value();
+          @if (result.likelyCause) {
+            <div class="investigation-cause"><span>Likely cause</span><p>{{ result.likelyCause }}</p></div>
+          } @else {
+            <div class="investigation-cause"><span>Likely cause</span><p>Investigation has not produced a likely cause yet.</p></div>
+          }
+          <div class="investigation-confidence"><span>{{ confidenceLabel(result.confidence) }}</span><span class="confidence-bar" aria-hidden="true"><span [class]="'confidence-bar-fill confidence-bar-fill--' + (result.confidence ?? 'none').toLowerCase()"></span></span></div>
+          @if (result.recommendedAction) {
+            <div class="investigation-recommendation"><span>Recommended action</span><p>{{ result.recommendedAction }}</p></div>
+          }
+          <div class="incident-evidence-section">
+            <div class="incident-subsection-heading"><h3>Evidence</h3><span>{{ result.evidence.length }}</span></div>
+            @if (result.evidence.length) {
+              <ul class="incident-evidence-list">
+                @for (evidence of result.evidence; track evidence.id) {
+                  <li>
+                    <span class="evidence-source-mark" aria-hidden="true">{{ evidence.source.slice(0, 1).toUpperCase() }}</span>
+                    <div><strong>{{ evidence.source }}</strong><p>{{ evidence.summary }}</p><span class="evidence-reference">Evidence {{ evidence.id }}</span></div>
+                    @if (canReadSensitiveEvidence() && evidence.link) { <a [href]="evidence.link" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open source evidence from ' + evidence.source">Open ↗</a> }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="inline-state">No evidence has been attached to this investigation.</p>
+            }
+          </div>
+          @if (result.unknowns.length) {
+            <div class="incident-unknowns"><h3>Unknowns to verify</h3><ul>@for (unknown of result.unknowns; track unknown) { <li>{{ unknown }}</li> }</ul></div>
+          }
+          @if (result.completedAt) { <p class="investigation-updated">Completed <time [attr.datetime]="result.completedAt">{{ result.completedAt | date: 'medium' }}</time></p> }
+        }
+      </section>
+
+      <aside class="data-panel decision-panel" aria-labelledby="decision-title">
+        <div class="incident-panel-heading">
+          <div><p class="panel-eyebrow">HUMAN REVIEW</p><h2 id="decision-title">Decision</h2></div>
+          <span class="human-review-icon" aria-hidden="true">✓</span>
+        </div>
+        @if (finalDecision(); as final) {
+          <div class="decision-final" role="status">
+            <span class="decision-final-label">{{ decisionLabel(final.decision) }}</span>
+            <p>This review has been recorded. No further decision can be submitted for this incident.</p>
+            <span>By {{ final.by }} · {{ final.at | date: 'medium' }}</span>
+            @if (final.comment) { <blockquote>{{ final.comment }}</blockquote> }
+          </div>
+        } @else if (canDecide()) {
+          <p class="decision-intro">Review the evidence and record your decision. This records the review only; it does not execute a change.</p>
+          @if (decisionReceipt(); as receipt) {
+            <div class="decision-receipt" role="status">
+              <strong>Decision recorded</strong>
+              <span>{{ decisionLabel(selectedDecision()) }} · {{ receipt.decisionId }}</span>
+              <span>Recorded by {{ receipt.decidedBy }} at {{ receipt.decidedAt | date: 'medium' }}. The audit trail is refreshed below.</span>
+            </div>
+          }
+          <label class="decision-field">Decision
+            <select [value]="selectedDecision()" (change)="setSelectedDecision($any($event.target).value)">
+              <option value="">Choose a decision</option>
+              <option value="ACCEPTED">Accept recommendation</option>
+              <option value="REJECTED">Reject recommendation</option>
+              <option value="NEEDS_MORE_INFO">Request more information</option>
+            </select>
+          </label>
+          <label class="decision-field">Comment <span>Required</span>
+            <textarea rows="4" maxlength="2000" [value]="decisionComment()" (input)="decisionComment.set($any($event.target).value)" placeholder="Explain your decision or what information is missing."></textarea>
+            <small>{{ decisionComment().length }}/2000</small>
+          </label>
+          @if (decisionError()) { <p class="decision-error" role="alert">{{ decisionError() }}</p> }
+          <button class="primary-action decision-submit" type="button" [disabled]="!selectedDecision() || !decisionComment().trim() || submittingDecision()" [attr.aria-busy]="submittingDecision()" (click)="recordDecision()">
+            @if (submittingDecision()) { <span class="mini-check-spinner" aria-hidden="true"></span> Recording… } @else { Record decision }
+          </button>
+        } @else if (investigation.hasValue() && investigation.value().status !== 'COMPLETED') {
+          <p class="decision-unavailable">A decision becomes available after the investigation is complete.</p>
+        } @else if (audit.isLoading()) {
+          <p class="decision-unavailable">Checking the audit history before enabling review actions…</p>
+        } @else if (canReadAudit() && audit.error()) {
+          <p class="decision-unavailable">The audit history is unavailable, so a decision cannot be recorded safely. Retry the audit request below.</p>
+        } @else if (item.status === 'CLOSED') {
+          <p class="decision-unavailable">This incident is closed and no further decision can be recorded.</p>
+        } @else {
+          <p class="decision-unavailable">This role can review incident details but cannot record a decision.</p>
+        }
+      </aside>
+    </div>
+
+    <section class="data-panel incident-audit-panel" aria-labelledby="incident-audit-title">
+      <div class="incident-panel-heading">
+        <div><p class="panel-eyebrow">REVIEW HISTORY</p><h2 id="incident-audit-title">Audit trail</h2></div>
+        @if (audit.hasValue()) { <span class="panel-count">{{ audit.value().entries.length }} entries</span> }
+      </div>
+      @if (!canReadAudit()) {
+        <p class="inline-state">Audit history is not available for this role.</p>
+      } @else if (audit.isLoading()) {
+        <p class="inline-state">Loading audit history…</p>
+      } @else if (audit.error()) {
+        <div class="incident-inline-error" role="alert">Audit history could not be loaded. <button class="text-action" type="button" (click)="audit.reload()">Retry</button></div>
+      } @else if (audit.hasValue() && audit.value().entries.length === 0) {
+        <p class="inline-state">No audit events have been recorded for this incident.</p>
+      } @else if (audit.hasValue()) {
+        <ol class="incident-audit-list">
+          @for (entry of audit.value().entries; track $index) {
+            <li>
+              <span class="audit-event-mark" aria-hidden="true">{{ entry.type === 'DECISION' ? '✓' : '•' }}</span>
+              <div class="audit-event-copy">
+                <strong>{{ titleFor(entry.type) }}</strong>
+                @if (entry.decision) { <span>{{ decisionLabel(entry.decision) }} by {{ entry.by }}</span> }
+                @if (entry.channel) { <span>{{ entry.channel }} notification sent to {{ entry.target }}</span> }
+                @if (entry.comment) { <p>{{ entry.comment }}</p> }
+              </div>
+              <time [attr.datetime]="entry.at">{{ entry.at | date: 'medium' }}</time>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</section>

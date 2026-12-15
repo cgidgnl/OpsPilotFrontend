@@ -15,6 +15,9 @@ const fixtureFiles = {
   environments: 'environments.json',
   incidents: 'incident-list.json',
   incidentDetail: 'incident-detail.json',
+  incidentInvestigation: 'incident-investigation.json',
+  incidentInvestigationInventory: 'incident-investigation-inventory.json',
+  incidentAudit: 'incident-audit.json',
   forbidden: 'error-forbidden.json',
   validation: 'error-validation.json',
   conflict: 'error-conflict.json',
@@ -31,7 +34,6 @@ const fixtures = Object.fromEntries(
 );
 
 const decisionsByIncident = new Map();
-const idempotencyRecords = new Map();
 const applicationsById = new Map(fixtures.applications.items.map((application) => [
   application.id,
   { ...application, monitoring: application.monitoring ?? 'ACTIVE', environments: application.environments ?? [] },
@@ -641,81 +643,77 @@ function getApplicationDetail(applicationId) {
   return { ...summary, environmentSummaries, relatedIncidents };
 }
 
-function getIncidentDetail(incidentId, mockRole = 'engineer') {
-  const detail = clone(fixtures.incidentDetail);
-  if (detail.incidentId !== incidentId) {
-    return null;
-  }
-  if (mockRole !== 'engineer' || (decisionsByIncident.get(incidentId) ?? []).length > 0) {
-    detail.allowedActions = [];
-  }
-  detail.events.push(...clone(decisionsByIncident.get(incidentId) ?? []));
-  return detail;
+function getIncidentDetail(incidentId) {
+  const incident = fixtures.incidents.items.find((item) => item.id === incidentId);
+  if (!incident) return null;
+  const template = fixtures.incidentDetail;
+  const recordedFinalDecision = (decisionsByIncident.get(incidentId) ?? []).some((entry) =>
+    entry.decision === 'ACCEPTED' || entry.decision === 'REJECTED',
+  );
+  return {
+    id: incident.id,
+    application: incident.application,
+    environment: incident.environment,
+    type: incident.type,
+    status: incident.status,
+    openedAt: incident.openedAt,
+    eventCount: incident.eventCount,
+    stage: recordedFinalDecision ? 'DECIDED' : incident.status === 'CLOSED' ? 'DECIDED' : template.stage,
+    sourcesRead: incident.id === template.id ? clone(template.sourcesRead) : ['splunk'],
+    sourcesFailed: incident.id === template.id ? clone(template.sourcesFailed) : [],
+  };
 }
 
-async function submitDecision(request, response, incidentId) {
-  if (applyDecisionMockError(request, response)) {
-    return;
-  }
+function getIncidentInvestigation(incidentId) {
+  const incident = fixtures.incidents.items.find((item) => item.id === incidentId);
+  if (!incident) return null;
+  const template = incident.id === fixtures.incidentInvestigationInventory.incidentId
+    ? fixtures.incidentInvestigationInventory
+    : fixtures.incidentInvestigation;
+  return { ...clone(template), incidentId };
+}
 
-  const detail = getIncidentDetail(incidentId, request.headers['x-mock-role'] ?? 'engineer');
-  if (!detail) {
-    sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
-    return;
-  }
+function getIncidentAudit(incidentId) {
+  const incident = fixtures.incidents.items.find((item) => item.id === incidentId);
+  if (!incident) return null;
+  const baseEntries = incidentId === fixtures.incidentAudit.incidentId ? fixtures.incidentAudit.entries : [];
+  return { incidentId, entries: [...clone(baseEntries), ...clone(decisionsByIncident.get(incidentId) ?? [])] };
+}
 
-  const idempotencyKey = request.headers['idempotency-key'];
-  if (typeof idempotencyKey !== 'string' || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
-    sendError(response, 400, 'INVALID_IDEMPOTENCY_KEY', 'A valid Idempotency-Key header is required.');
-    return;
-  }
+async function submitIncidentDecision(request, response, incidentId) {
+  if (applyDecisionMockError(request, response)) return;
+  const incident = getIncidentDetail(incidentId);
+  if (!incident) return sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
+  if (incident.status !== 'OPEN') return fixtureError('conflict', response, 409);
 
   const body = await readJsonBody(request);
-  if (!['APPROVE', 'REJECT'].includes(body.decision)) {
-    sendError(response, 422, 'VALIDATION_FAILED', 'Decision must be APPROVE or REJECT.');
-    return;
+  const allowedFields = new Set(['decision', 'comment']);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return sendError(response, 400, 'INVALID_BODY', 'Request body must be a JSON object.');
+  }
+  if (Object.keys(body).some((field) => !allowedFields.has(field))) {
+    return sendError(response, 422, 'VALIDATION_FAILED', 'Only decision and comment may be submitted.');
+  }
+  if (!['ACCEPTED', 'REJECTED', 'NEEDS_MORE_INFO'].includes(body.decision)) {
+    return sendError(response, 422, 'VALIDATION_FAILED', 'Decision must be ACCEPTED, REJECTED, or NEEDS_MORE_INFO.');
+  }
+  if (typeof body.comment !== 'string' || !body.comment.trim() || body.comment.length > 2000) {
+    return sendError(response, 422, 'VALIDATION_FAILED', 'A comment of 1 to 2000 characters is required.');
   }
 
-  const signature = `${body.decision}:${body.reason ?? ''}`;
-  const recordKey = `${incidentId}:${idempotencyKey}`;
-  const previous = idempotencyRecords.get(recordKey);
-  if (previous) {
-    if (previous.signature !== signature) {
-      fixtureError('conflict', response, 409);
-      return;
-    }
-    sendJson(response, 202, clone(previous.receipt));
-    return;
+  const previousEntries = decisionsByIncident.get(incidentId) ?? [];
+  if (previousEntries.some((entry) => entry.decision === 'ACCEPTED' || entry.decision === 'REJECTED')) {
+    return fixtureError('conflict', response, 409);
   }
 
-  if ((decisionsByIncident.get(incidentId) ?? []).length > 0) {
-    fixtureError('conflict', response, 409);
-    return;
-  }
-
-  const now = new Date().toISOString();
-  const decisionId = `dec-mock-${String(nextDecisionNumber++).padStart(4, '0')}`;
-  const receipt = {
-    decisionId,
-    incidentId,
-    decision: body.decision,
-    processingStatus: 'RECEIVED',
-    submittedAt: now,
-    statusUrl: `/api/v1/incidents/${encodeURIComponent(incidentId)}`,
-  };
-  const event = {
-    eventId: decisionId,
-    type: 'DECISION_SUBMITTED',
-    occurredAt: now,
-    summary: `${body.decision === 'APPROVE' ? 'Approval' : 'Rejection'} submitted; awaiting backend processing.`,
-    actor: 'mock-engineer',
-  };
-
-  const incidentEvents = decisionsByIncident.get(incidentId) ?? [];
-  incidentEvents.push(event);
-  decisionsByIncident.set(incidentId, incidentEvents);
-  idempotencyRecords.set(recordKey, { signature, receipt });
-  sendJson(response, 202, receipt);
+  const decidedAt = new Date().toISOString();
+  const decisionId = `decision-mock-${String(nextDecisionNumber++).padStart(4, '0')}`;
+  const decidedBy = 'engineer@opspilot.local';
+  const receipt = { decisionId, incidentId, decision: body.decision, decidedBy, decidedAt };
+  decisionsByIncident.set(incidentId, [...previousEntries, {
+    type: 'DECISION', at: decidedAt, by: decidedBy, decision: body.decision, comment: body.comment.trim(),
+  }]);
+  sendJson(response, 201, receipt);
 }
 
 async function handleRequest(request, response) {
@@ -836,19 +834,33 @@ async function handleRequest(request, response) {
     return;
   }
 
-  const decisionMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)\/decisions$/);
+  const decisionMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)\/decision$/);
   if (request.method === 'POST' && decisionMatch) {
-    await submitDecision(request, response, decodeURIComponent(decisionMatch[1]));
+    await submitIncidentDecision(request, response, decodeURIComponent(decisionMatch[1]));
     return;
+  }
+
+  const investigationMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)\/investigation$/);
+  if (request.method === 'GET' && investigationMatch) {
+    if (applyReadMockError(request, response)) return;
+    const investigation = getIncidentInvestigation(decodeURIComponent(investigationMatch[1]));
+    if (!investigation) return sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
+    return sendJson(response, 200, investigation);
+  }
+
+  const auditMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)\/audit$/);
+  if (request.method === 'GET' && auditMatch) {
+    if (applyReadMockError(request, response)) return;
+    if (request.headers['x-mock-role'] === 'viewer') return fixtureError('forbidden', response, 403);
+    const audit = getIncidentAudit(decodeURIComponent(auditMatch[1]));
+    if (!audit) return sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
+    return sendJson(response, 200, audit);
   }
 
   const detailMatch = pathname.match(/^\/api\/v1\/incidents\/([^/]+)$/);
   if (request.method === 'GET' && detailMatch) {
     if (applyReadMockError(request, response)) return;
-    const detail = getIncidentDetail(
-      decodeURIComponent(detailMatch[1]),
-      request.headers['x-mock-role'] ?? 'engineer',
-    );
+    const detail = getIncidentDetail(decodeURIComponent(detailMatch[1]));
     if (!detail) {
       sendError(response, 404, 'NOT_FOUND', 'Incident was not found.');
       return;

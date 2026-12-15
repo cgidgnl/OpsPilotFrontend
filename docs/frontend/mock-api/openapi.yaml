@@ -398,7 +398,7 @@ paths:
     get:
       tags: [Incidents]
       operationId: getIncident
-      summary: Get incident lifecycle, evidence, investigation, and recommendation
+      summary: Get incident application context and processing stage
       responses:
         '200':
           description: Incident detail.
@@ -416,7 +416,53 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
-  /incidents/{incidentId}/decisions:
+  /incidents/{incidentId}/investigation:
+    parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Incidents]
+      operationId: getIncidentInvestigation
+      summary: Read the completed or in-progress investigation
+      responses:
+        '200':
+          description: Investigation state, cause, evidence, recommendation, and unknowns.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidentInvestigation' }
+              examples:
+                investigationReady:
+                  externalValue: ./fixtures/incident-investigation.json
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /incidents/{incidentId}/audit:
+    parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Incidents]
+      operationId: getIncidentAudit
+      summary: Read notifications and decisions for an incident
+      responses:
+        '200':
+          description: Ordered incident audit entries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncidentAudit' }
+              examples:
+                notificationSent:
+                  externalValue: ./fixtures/incident-audit.json
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /incidents/{incidentId}/decision:
     parameters:
       - name: incidentId
         in: path
@@ -426,20 +472,10 @@ paths:
     post:
       tags: [Incidents]
       operationId: submitIncidentDecision
-      summary: Submit an authorized engineer's approve or reject intent
+      summary: Record an authorized engineer's decision
       description: >-
-        A 202 response means the request was accepted for processing. It does not
-        mean the action passed policy or was executed. The backend must authorize
-        the actor and remain authoritative for policy and execution.
-      parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          description: Proposed duplicate-submit protection; confirm with backend.
-          schema:
-            type: string
-            minLength: 8
-            maxLength: 128
+        The signed-in identity supplies the decision maker. A decision records
+        human review only; it does not execute a recommendation.
       requestBody:
         required: true
         content:
@@ -447,28 +483,35 @@ paths:
             schema:
               $ref: '#/components/schemas/DecisionRequest'
             examples:
-              approve:
+              accepted:
                 value:
-                  decision: APPROVE
-                  reason: The evidence supports rollback to the last healthy deployment.
-              reject:
+                  decision: ACCEPTED
+                  comment: Rolling back deployment 118.
+              rejected:
                 value:
-                  decision: REJECT
-                  reason: The proposed rollback needs further investigation.
+                  decision: REJECTED
+                  comment: The evidence does not support a rollback.
+              needsMoreInfo:
+                value:
+                  decision: NEEDS_MORE_INFO
+                  comment: Confirm the current service health first.
       responses:
-        '202':
-          description: Decision request accepted; final status must be refreshed.
+        '201':
+          description: Decision recorded.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DecisionReceipt'
               examples:
-                pending:
-                  externalValue: ./fixtures/decision-accepted.json
-                rejectionRecorded:
-                  externalValue: ./fixtures/decision-rejected-accepted.json
+                accepted:
+                  value:
+                    decisionId: decision-mock-0001
+                    incidentId: inc-2026-1042
+                    decision: ACCEPTED
+                    decidedBy: engineer@opspilot.local
+                    decidedAt: '2026-11-20T09:31:12Z'
         '400':
-          description: Invalid request body or idempotency key.
+          description: Invalid decision request body.
           content:
             application/json:
               schema:
@@ -478,7 +521,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Incident/recommendation state changed; refresh before retrying.
+          description: An ACCEPTED or REJECTED decision already exists for this incident.
           content:
             application/json:
               schema:
@@ -979,59 +1022,86 @@ components:
               result: { type: string, enum: [PASS, WARN, BLOCK] }
               detail: { type: [string, 'null'] }
     IncidentDetail:
-      allOf:
-        - $ref: '#/components/schemas/IncidentSummary'
-        - type: object
-          required: [events, evidence, investigation, recommendation, allowedActions]
-          properties:
-            events:
-              type: array
-              items:
-                $ref: '#/components/schemas/IncidentEvent'
-            evidence:
-              type: array
-              items:
-                $ref: '#/components/schemas/Evidence'
-            investigation:
-              type: object
-              required: [status, summary, updatedAt]
-              properties:
-                status:
-                  $ref: '#/components/schemas/InvestigationStatus'
-                summary: { type: [string, 'null'] }
-                confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
-                updatedAt: { type: string, format: date-time }
-            recommendation:
-              $ref: '#/components/schemas/Recommendation'
-            allowedActions:
-              type: array
-              description: Current server-permitted actions for this actor and resource; informational only, server still checks mutations.
-              items:
-                type: string
-                enum: [ACKNOWLEDGE, START_INVESTIGATION, APPROVE_RECOMMENDATION, REJECT_RECOMMENDATION, CLOSE, REOPEN]
+      type: object
+      required: [id, application, environment, type, status, openedAt, eventCount, stage, sourcesRead, sourcesFailed]
+      properties:
+        id: { type: string }
+        application: { type: string }
+        environment: { type: string }
+        type: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        openedAt: { type: string, format: date-time }
+        eventCount: { type: integer, minimum: 0 }
+        stage:
+          type: string
+          enum: [DETECTED, COLLECTING, INDEXING, INVESTIGATING, AWAITING_REVIEW, DECIDED]
+        sourcesRead:
+          type: array
+          items: { type: string }
+        sourcesFailed:
+          type: array
+          items: { type: string }
+    IncidentInvestigation:
+      type: object
+      required: [incidentId, status, likelyCause, confidence, evidence, recommendedAction, unknowns, completedAt]
+      properties:
+        incidentId: { type: string }
+        status: { type: string, enum: [NOT_STARTED, RUNNING, COMPLETED] }
+        likelyCause: { type: [string, 'null'] }
+        confidence: { type: [string, 'null'], enum: [LOW, MEDIUM, HIGH, null] }
+        evidence:
+          type: array
+          items:
+            type: object
+            required: [id, source, summary, link]
+            properties:
+              id: { type: string }
+              source: { type: string }
+              summary: { type: string }
+              link: { type: [string, 'null'], format: uri }
+        recommendedAction: { type: [string, 'null'] }
+        unknowns:
+          type: array
+          items: { type: string }
+        completedAt: { type: [string, 'null'], format: date-time }
+    IncidentAudit:
+      type: object
+      required: [incidentId, entries]
+      properties:
+        incidentId: { type: string }
+        entries:
+          type: array
+          items:
+            type: object
+            required: [type, at]
+            properties:
+              type: { type: string }
+              at: { type: string, format: date-time }
+              channel: { type: string }
+              target: { type: string }
+              by: { type: string }
+              decision: { type: string, enum: [ACCEPTED, REJECTED, NEEDS_MORE_INFO] }
+              comment: { type: string }
     DecisionRequest:
       type: object
-      required: [decision]
+      required: [decision, comment]
       properties:
         decision:
           type: string
-          enum: [APPROVE, REJECT]
-        reason:
-          type: [string, 'null']
-          description: May be required by policy; the API reports conditional requirements.
+          enum: [ACCEPTED, REJECTED, NEEDS_MORE_INFO]
+        comment:
+          type: string
+          minLength: 1
           maxLength: 2000
     DecisionReceipt:
       type: object
-      required: [decisionId, incidentId, decision, processingStatus, submittedAt, statusUrl]
+      required: [decisionId, incidentId, decision, decidedBy, decidedAt]
       properties:
         decisionId: { type: string }
         incidentId: { type: string }
-        decision: { type: string, enum: [APPROVE, REJECT] }
-        processingStatus:
-          type: string
-          enum: [RECEIVED]
-        submittedAt: { type: string, format: date-time }
-        statusUrl: { type: string, format: uri-reference }
+        decision: { type: string, enum: [ACCEPTED, REJECTED, NEEDS_MORE_INFO] }
+        decidedBy: { type: string }
+        decidedAt: { type: string, format: date-time }
     ApiError:
       type: object
       required: [code, message, traceId]

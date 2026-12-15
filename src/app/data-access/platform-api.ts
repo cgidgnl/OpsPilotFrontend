@@ -16,6 +16,7 @@ import {
   EnvironmentList,
 } from './contracts/application';
 import { DashboardSummary, IncidentPage } from './contracts/dashboard';
+import { IncidentAudit, IncidentDecisionReceipt, IncidentDecisionRequest, IncidentDetail, IncidentInvestigation } from './contracts/incident';
 import { environment } from '../../environments/environment';
 
 export interface IncidentQuery {
@@ -57,6 +58,39 @@ export class PlatformApi {
       params.set('size', String(filters.size ?? 20));
       return `${this.apiBaseUrl}/incidents?${params.toString()}`;
     });
+  }
+
+  incident(incidentId: () => string) {
+    return httpResource<IncidentDetail>(() => {
+      const id = incidentId();
+      return id ? `${this.apiBaseUrl}/incidents/${encodeURIComponent(id)}` : undefined;
+    });
+  }
+
+  incidentInvestigation(incidentId: () => string) {
+    return httpResource<IncidentInvestigation>(() => {
+      const id = incidentId();
+      return id ? `${this.apiBaseUrl}/incidents/${encodeURIComponent(id)}/investigation` : undefined;
+    });
+  }
+
+  incidentAudit(incidentId: () => string, roleId: () => string | undefined, enabled: () => boolean) {
+    return httpResource<IncidentAudit>(() => {
+      const id = incidentId();
+      const role = roleId();
+      if (!id || !role || !enabled()) return undefined;
+      return {
+        url: `${this.apiBaseUrl}/incidents/${encodeURIComponent(id)}/audit`,
+        headers: { 'X-Mock-Role': role },
+      };
+    });
+  }
+
+  recordIncidentDecision(incidentId: string, input: IncidentDecisionRequest, roleId: string): Promise<IncidentDecisionReceipt> {
+    return firstValueFrom(this.http.post<IncidentDecisionReceipt>(
+      `${this.apiBaseUrl}/incidents/${encodeURIComponent(incidentId)}/decision`, input,
+      { headers: { 'X-Mock-Role': roleId } },
+    ));
   }
 
   application(applicationId: () => string) {

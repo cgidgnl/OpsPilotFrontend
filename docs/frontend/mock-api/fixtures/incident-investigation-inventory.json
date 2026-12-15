@@ -1,0 +1,17 @@
+{
+  "incidentId": "inc-2026-1038",
+  "status": "COMPLETED",
+  "likelyCause": "A short period of upstream timeouts caused intermittent inventory API errors.",
+  "confidence": "LOW",
+  "evidence": [
+    {
+      "id": "inventory-log-1",
+      "source": "Splunk",
+      "summary": "Intermittent upstream timeout errors were recorded during the incident window.",
+      "link": null
+    }
+  ],
+  "recommendedAction": "Keep monitoring the inventory service and verify upstream stability.",
+  "unknowns": ["The upstream timeout source has not been confirmed."],
+  "completedAt": "2026-11-20T09:22:10Z"
+}

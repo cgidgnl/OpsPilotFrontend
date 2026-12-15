@@ -26,13 +26,8 @@ export const routes: Routes = [
       {
         path: 'incidents/:incidentId',
         canActivate: [mockCapabilityGuard],
-        loadComponent: () => import('./shared/feature-placeholder/feature-placeholder').then((module) => module.FeaturePlaceholderPage),
-        data: {
-          requiredCapability: 'incidents:read',
-          title: 'Incident detail',
-          description: 'Incident evidence, investigation results, recommendations, and decision history will appear here.',
-          roadmapPhase: 'Phase 4',
-        },
+        loadComponent: () => import('./features/incidents/incident-detail/incident-detail').then((module) => module.IncidentDetailPage),
+        data: { requiredCapability: 'incidents:read' },
       },
       {
         path: 'applications',

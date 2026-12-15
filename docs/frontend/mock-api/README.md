@@ -11,8 +11,8 @@ The contract covers the mock-backed POC flows:
 3. Validate, register, read, and update complete application registrations; pause/resume monitoring and retest configured sources.
 4. Open an application and view its environment and related incident context.
 5. Filter and page through the incident queue.
-6. Open an incident and review lifecycle, evidence, investigation, and recommendation.
-7. Preview a human approve/reject submission and show it pending; the mock never executes an action.
+6. Open an incident and review its status, investigation, source evidence, and unknowns.
+7. Record an authorized human decision and review notification/decision audit history; the mock never executes an action.
 
 Live connector execution, chat, outbound notifications, and feedback remain outside the current POC contract. Registry configuration and simulated connector checks are included.
 
@@ -35,8 +35,8 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.
 - Incident, investigation, recommendation-decision, and action-execution states are separate; see the [recommended domain model](../domain-model.md).
 - Evidence is summarized and source-attributed. The mock does not include raw log/trace payloads.
-- `POST /incidents/{incidentId}/decisions` records the user's decision request. A `202` response with `processingStatus: RECEIVED` means received, not approved by policy, executed, or completed. The UI refreshes incident detail or follows the supplied status URL for the final backend state.
-- `Idempotency-Key` is proposed for decision submission. Confirm support and retention behavior with the backend.
+- `GET /incidents/{incidentId}` returns incident identity and processing stage. Investigation and audit history are read from `/investigation` and `/audit` subresources.
+- `POST /incidents/{incidentId}/decision` records `ACCEPTED`, `REJECTED`, or `NEEDS_MORE_INFO` with a comment and returns `201` with the signed-in actor and timestamp. The mock enforces the Engineer role. A final accepted/rejected decision prevents another decision; `NEEDS_MORE_INFO` can be followed by another review. The mock only records a decision and never executes an action.
 - Error bodies use a common envelope for mock consistency. Actual HTTP status mapping and error codes require backend agreement.
 
 ## Mock state coverage
@@ -50,8 +50,9 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 | Environment choices | `fixtures/environments.json` |
 | Incident list with results | `fixtures/incident-list.json` |
 | Incident list with no results | `fixtures/incident-list-empty.json` |
-| Incident detail with multiple evidence types | `fixtures/incident-detail.json` |
-| Decision accepted and still pending | `fixtures/decision-accepted.json` |
+| Incident processing stage | `fixtures/incident-detail.json` |
+| Completed investigation with evidence and unknowns | `fixtures/incident-investigation.json` |
+| Incident notification audit history | `fixtures/incident-audit.json` |
 | Forbidden | `fixtures/error-forbidden.json` |
 | Field validation failure | `fixtures/error-validation.json` |
 | Conflict/stale decision | `fixtures/error-conflict.json` |
@@ -83,12 +84,14 @@ The Angular development build reads from `http://127.0.0.1:4301/api`. Start both
 | DELETE | `/api/v1/applications/:applicationId` | Deletes the application from the mock process memory. |
 | GET | `/api/v1/environments` | Returns deployment environment choices and coverage. |
 | GET | `/api/incidents` | Returns incident records with `id`, `application`, `environment`, `type`, `status`, `openedAt`, `eventCount`, and `summary`. Supports the proposal's `status`, `application`, `page`, and `size` query parameters. |
-| GET | `/api/v1/incidents/:incidentId` | Returns the incident detail fixture plus decisions submitted during the current server process. |
-| POST | `/api/v1/incidents/:incidentId/decisions` | Accepts `APPROVE` or `REJECT`, requires `Idempotency-Key`, returns `202` with `processingStatus: RECEIVED`, and records a timeline event in memory. It never executes an action. |
+| GET | `/api/incidents/:incidentId` | Returns incident status, stage, sources, application, and event count. |
+| GET | `/api/incidents/:incidentId/investigation` | Returns likely cause, confidence, evidence links, recommended action, and unknowns. |
+| POST | `/api/incidents/:incidentId/decision` | Accepts `ACCEPTED`, `REJECTED`, or `NEEDS_MORE_INFO` plus a comment; returns `201` and records the decision in mock audit state. |
+| GET | `/api/incidents/:incidentId/audit` | Returns notification and decision audit entries. |
 
-For deterministic role previews, send `X-Mock-Role: platform-admin`, `operator`, `engineer`, or `viewer` to incident detail; only the mock Engineer profile receives recommendation decision actions. The mock server defaults to `engineer` when this header is absent. Send `X-Mock-Role: viewer` (or another non-engineer role) to a decision request to receive `403`. For other error states, send `X-Mock-Response: forbidden` or `service` to read routes, and `validation` or `conflict` to the decision route. These headers are mock controls, not production API behavior or authentication.
+For deterministic role previews, send `X-Mock-Role: platform-admin`, `operator`, `engineer`, or `viewer` to incident routes. Only the mock Engineer can record a decision; other roles receive `403`. For read errors, send `X-Mock-Response: forbidden` or `service`; for decision errors, send `validation`, `conflict`, or `service`. These headers are mock controls, not production authentication.
 
-Submitted decisions, idempotency records, and application CRUD changes exist only in memory and are cleared when the server restarts. The server is a local UI-development aid, not a substitute for backend authorization, persistence, policy evaluation, or action execution.
+Submitted decisions and application CRUD changes exist only in memory and are cleared when the server restarts. The server is a local UI-development aid, not a substitute for backend authorization, persistence, policy evaluation, or action execution.
 
 ### Application registration payload
 

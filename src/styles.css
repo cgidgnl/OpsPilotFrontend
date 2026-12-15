@@ -5,6 +5,7 @@
 @import './styles/page-state.css';
 @import './styles/phase-two.css';
 @import './styles/theme.css';
+@import './app/features/incidents/incident-detail/incident-detail.css';
 
 :root {
   color-scheme: light;

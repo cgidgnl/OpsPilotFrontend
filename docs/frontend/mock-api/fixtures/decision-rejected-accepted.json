@@ -1,8 +1,7 @@
 {
-  "decisionId": "dec-2026-0092",
+  "decisionId": "decision-mock-0002",
   "incidentId": "inc-2026-1042",
-  "decision": "REJECT",
-  "processingStatus": "RECEIVED",
-  "submittedAt": "2026-11-20T09:34:05Z",
-  "statusUrl": "/api/v1/incidents/inc-2026-1042"
+  "decision": "REJECTED",
+  "decidedBy": "engineer@opspilot.local",
+  "decidedAt": "2026-11-20T09:34:05Z"
 }

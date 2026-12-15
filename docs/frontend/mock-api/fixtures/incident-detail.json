@@ -1,99 +1,12 @@
 {
-  "incidentId": "inc-2026-1042",
-  "title": "Elevated checkout latency after deployment",
-  "severity": "HIGH",
-  "status": "AWAITING_APPROVAL",
+  "id": "inc-2026-1042",
   "application": "checkout-api",
-  "applicationId": "5446359e-cfa7-4085-8982-aeead884a976",
   "environment": "production",
-  "createdAt": "2026-11-20T09:04:12Z",
-  "updatedAt": "2026-11-20T09:27:40Z",
-  "investigationStatus": "COMPLETED",
-  "events": [
-    {
-      "eventId": "evt-01",
-      "type": "INCIDENT_DETECTED",
-      "occurredAt": "2026-11-20T09:04:12Z",
-      "summary": "Latency threshold exceeded for checkout-api.",
-      "actor": null
-    },
-    {
-      "eventId": "evt-02",
-      "type": "DEPLOYMENT_CORRELATED",
-      "occurredAt": "2026-11-20T09:08:30Z",
-      "summary": "Deployment rel-2026.11.20.3 completed shortly before the latency increase.",
-      "actor": null
-    },
-    {
-      "eventId": "evt-03",
-      "type": "INVESTIGATION_COMPLETED",
-      "occurredAt": "2026-11-20T09:27:40Z",
-      "summary": "Investigation completed; recommendation awaits engineer review.",
-      "actor": null
-    }
-  ],
-  "evidence": [
-    {
-      "evidenceId": "ev-logs-01",
-      "type": "LOGS",
-      "source": "Loki / checkout-api",
-      "observedAt": "2026-11-20T09:26:00Z",
-      "timeRange": {
-        "from": "2026-11-20T08:55:00Z",
-        "to": "2026-11-20T09:25:00Z"
-      },
-      "freshness": "FRESH",
-      "summary": "Increased upstream timeout messages began shortly after the deployment."
-    },
-    {
-      "evidenceId": "ev-metrics-01",
-      "type": "METRICS",
-      "source": "Prometheus / checkout-api",
-      "observedAt": "2026-11-20T09:12:00Z",
-      "timeRange": {
-        "from": "2026-11-20T08:55:00Z",
-        "to": "2026-11-20T09:10:00Z"
-      },
-      "freshness": "STALE",
-      "summary": "P95 latency rose from 180 ms to 940 ms; metrics are delayed."
-    },
-    {
-      "evidenceId": "ev-deploy-01",
-      "type": "DEPLOYMENT",
-      "source": "Azure DevOps / pipeline 5812",
-      "observedAt": "2026-11-20T09:02:18Z",
-      "timeRange": null,
-      "freshness": "FRESH",
-      "summary": "Version 2.8.4 deployed to production."
-    }
-  ],
-  "investigation": {
-    "status": "COMPLETED",
-    "summary": "The latency increase is temporally associated with deployment 2.8.4. Log evidence shows increased upstream timeouts. Metrics are delayed, so confirm current service health before acting.",
-    "confidence": 0.78,
-    "updatedAt": "2026-11-20T09:27:40Z"
-  },
-  "recommendation": {
-    "recommendationId": "rec-77",
-    "title": "Review rollback to version 2.8.3",
-    "rationale": "The latency increase followed version 2.8.4 and logs show additional upstream timeouts. Metrics are stale, so validate current impact before approving.",
-    "risk": "MEDIUM",
-    "confidence": 0.78,
-    "status": "AWAITING_APPROVAL",
-    "executionStatus": "NOT_STARTED",
-    "approvalRequired": true,
-    "policyChecks": [
-      {
-        "name": "Production change approval",
-        "result": "WARN",
-        "detail": "Engineer approval is required for production actions."
-      },
-      {
-        "name": "Recent metrics available",
-        "result": "WARN",
-        "detail": "Metrics source reports delayed data."
-      }
-    ]
-  },
-  "allowedActions": ["APPROVE_RECOMMENDATION", "REJECT_RECOMMENDATION"]
+  "type": "ERROR_SPIKE",
+  "status": "OPEN",
+  "openedAt": "2026-11-20T09:04:12Z",
+  "eventCount": 3,
+  "stage": "AWAITING_REVIEW",
+  "sourcesRead": ["splunk", "github", "azureDevOps"],
+  "sourcesFailed": []
 }
