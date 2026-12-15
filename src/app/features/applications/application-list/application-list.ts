@@ -21,7 +21,7 @@ interface EnvironmentDraft {
 }
 
 const emptyEnvironmentDraft = (): EnvironmentDraft => ({
-  name: '', baseUrl: '', healthPath: '/actuator/health', metricsPath: '/actuator/prometheus', springBootAdminName: '',
+  name: 'prod', baseUrl: '', healthPath: '/actuator/health', metricsPath: '/actuator/prometheus', springBootAdminName: '',
   metricName: 'logback.events', anomalyTag: 'level:error', errorThreshold: 3, windowSeconds: 120,
   splunkEnabled: false, githubEnabled: false, azureDevOpsEnabled: false, lokiEnabled: false, prometheusEnabled: false,
   splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '', githubRepo: '', githubSecretRef: '',
@@ -247,6 +247,7 @@ export class ApplicationListPage {
   }
 
   protected openRegistrationEnvironmentForm(index?: number): void {
+    if (index === undefined && this.registrationEnvironments().length > 0) return;
     this.registrationEnvironmentMode.set(true);
     this.registrationEnvironmentIndex.set(index ?? null);
     this.editingEnvironment.set(null);
@@ -270,6 +271,7 @@ export class ApplicationListPage {
   }
 
   protected openEnvironmentForm(environment?: ApplicationEnvironment): void {
+    if (!environment && this.environmentEntries().length > 0) return;
     this.editingEnvironment.set(environment ?? null);
     this.environmentError.set('');
     this.environmentModel.set(environment ? this.toEnvironmentDraft(environment) : emptyEnvironmentDraft());
@@ -302,7 +304,7 @@ export class ApplicationListPage {
           this.environmentEditorOpen.set(false);
           this.registrationEnvironmentMode.set(false);
           this.registrationEnvironmentIndex.set(null);
-          this.saveNotice.set(`${input.name} environment ${index === null ? 'added to' : 'updated in'} the application registration form.`);
+          this.saveNotice.set(`${this.environmentLabel(input.name)} environment ${index === null ? 'added to' : 'updated in'} the application registration form.`);
           return;
         }
         const current = this.editingEnvironment();
@@ -315,7 +317,7 @@ export class ApplicationListPage {
         this.applications.reload();
         this.environments.reload();
         this.environmentEditorOpen.set(false);
-        this.saveNotice.set(`${saved.name} environment ${current ? 'updated' : 'added'} for ${application.name}.`);
+        this.saveNotice.set(`${this.environmentLabel(saved.name)} environment ${current ? 'updated' : 'added'} for ${application.name}.`);
       } catch (error) {
         this.environmentError.set(this.getErrorMessage(error, 'The environment could not be saved.'));
       } finally {
@@ -336,7 +338,7 @@ export class ApplicationListPage {
     const environment = this.registrationEnvironments()[index];
     if (!environment) return;
     this.deleteConfirmationText.set('');
-    this.pendingDelete.set({ kind: 'registration-environment', index, environmentName: environment.name });
+    this.pendingDelete.set({ kind: 'registration-environment', index, environmentName: this.environmentLabel(environment.name) });
   }
 
   private toEnvironmentDraft(environment: ApplicationEnvironmentWriteInput): EnvironmentDraft {
@@ -347,7 +349,7 @@ export class ApplicationListPage {
     const loki = environment.sources.loki;
     const prometheus = environment.sources.prometheus;
     return {
-      ...emptyEnvironmentDraft(), name: environment.name, baseUrl: environment.baseUrl,
+      ...emptyEnvironmentDraft(), name: 'prod', baseUrl: environment.baseUrl,
       healthPath: environment.healthPath, metricsPath: environment.metricsPath,
       springBootAdminName: environment.springBootAdminName, metricName: environment.anomaly.metricName,
       anomalyTag: environment.anomaly.tag, errorThreshold: environment.anomaly.errorThreshold,
@@ -381,6 +383,10 @@ export class ApplicationListPage {
     return DATA_SOURCE_ADD_ENABLED[source];
   }
 
+  protected environmentLabel(name: string): string {
+    return name.toLowerCase() === 'prod' ? 'Production' : name;
+  }
+
   protected removeDataSource(source: DataSourceType): void {
     this.environmentError.set('');
     this.pendingDelete.set({ kind: 'source', source, environmentName: this.environmentModel().name });
@@ -404,7 +410,7 @@ export class ApplicationListPage {
     if (draft.emailTarget.trim()) channels.push({ type: 'EMAIL', target: draft.emailTarget.trim() });
     if (draft.teamsTarget.trim()) channels.push({ type: 'TEAMS', target: draft.teamsTarget.trim() });
     return {
-      name: draft.name.trim(), baseUrl: draft.baseUrl.trim(), healthPath: draft.healthPath.trim(),
+      name: 'prod', baseUrl: draft.baseUrl.trim(), healthPath: draft.healthPath.trim(),
       metricsPath: draft.metricsPath.trim(), springBootAdminName: draft.springBootAdminName.trim(),
       anomaly: { metricName: draft.metricName.trim(), tag: draft.anomalyTag.trim(), errorThreshold: draft.errorThreshold, windowSeconds: draft.windowSeconds },
       sources: {

@@ -28,7 +28,7 @@
       <div class="registration-result-section">
         <h3>Environments</h3>
         @if (result.environments.length) {
-          <ul>@for (environment of result.environments; track environment.id) { <li><strong>{{ environment.name }}</strong><code>{{ environment.id }}</code></li> }</ul>
+          <ul>@for (environment of result.environments; track environment.id) { <li><strong>{{ environmentLabel(environment.name) }}</strong><code>{{ environment.id }}</code></li> }</ul>
         } @else { <p>No environments were registered.</p> }
       </div>
       <div class="registration-result-section">
@@ -93,14 +93,16 @@
           <section class="registration-environments" aria-labelledby="registration-environments-title">
             <div class="registration-environments-heading">
               <div><h3 id="registration-environments-title">Environments</h3><p>Configure deployment endpoints, anomaly detection, data sources, and notifications.</p></div>
-              <button class="secondary-action" type="button" (click)="openRegistrationEnvironmentForm()">Add</button>
+              @if (registrationEnvironments().length === 0) {
+                <button class="secondary-action" type="button" (click)="openRegistrationEnvironmentForm()">Add production environment</button>
+              }
             </div>
             @if (registrationEnvironments().length === 0) {
-              <p class="registration-environments-empty">No environments added. You can register the application first and configure environments later.</p>
+              <p class="registration-environments-empty">Add the production environment to complete this registration.</p>
             }
             @for (environment of registrationEnvironments(); track $index; let index = $index) {
               <article class="registration-environment-item">
-                <div><strong>{{ environment.name }}</strong><span>{{ environment.baseUrl }}</span></div>
+              <div><strong>{{ environmentLabel(environment.name) }}</strong><span>{{ environment.baseUrl }}</span></div>
                 <div class="row-actions">
                   <button class="table-action" type="button" (click)="openRegistrationEnvironmentForm(index)">Update</button>
                   <button class="table-action table-action--danger" type="button" (click)="requestDeleteRegistrationEnvironment(index)">Delete</button>
@@ -155,7 +157,9 @@
         @if (!environmentEditorOpen()) {
           <div class="environment-list-heading">
             <p>{{ environmentEntries().length }} configured environments</p>
-            <button class="primary-action" type="button" (click)="openEnvironmentForm()">Add environment</button>
+            @if (environmentEntries().length === 0) {
+              <button class="primary-action" type="button" (click)="openEnvironmentForm()">Add production environment</button>
+            }
           </div>
           @if (environmentEntries().length === 0) {
             <div class="environment-empty"><strong>No environments configured</strong><span>Add one to set endpoints and incident detection settings.</span></div>
@@ -163,7 +167,7 @@
           @for (environment of environmentEntries(); track environment.environmentId) {
             <article class="environment-item">
               <div>
-                <div class="environment-item-title"><h3>{{ environment.name }}</h3><span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span></div>
+                <div class="environment-item-title"><h3>{{ environmentLabel(environment.name) }}</h3><span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span></div>
                 <a class="environment-base-url" [href]="environment.baseUrl" target="_blank" rel="noopener noreferrer">{{ environment.baseUrl }}</a>
                 <p>{{ environment.anomaly.metricName }} {{ environment.anomaly.tag }}: {{ environment.anomaly.errorThreshold }} errors / {{ environment.anomaly.windowSeconds }}s</p>
                 <div class="source-test-actions" aria-label="Retest environment connections">
@@ -188,7 +192,7 @@
             <section class="environment-form-section">
               <h3>Environment</h3>
               <div class="environment-form-grid">
-                <label><span>Name</span><input type="text" placeholder="prod" [formField]="environmentForm.name" />@if (environmentForm.name().touched() && environmentForm.name().invalid()) { <small class="field-error">{{ environmentForm.name().errors()[0]?.message }}</small> }</label>
+                <label><span>Name</span><input type="text" value="Production" readonly aria-readonly="true" /><small>Saved as prod.</small></label>
                 <label><span>Application base URL</span><input type="url" placeholder="https://orders.example.com" [formField]="environmentForm.baseUrl" />@if (environmentForm.baseUrl().touched() && environmentForm.baseUrl().invalid()) { <small class="field-error">{{ environmentForm.baseUrl().errors()[0]?.message }}</small> }</label>
                 <label><span>Health path</span><input type="text" [formField]="environmentForm.healthPath" />@if (environmentForm.healthPath().touched() && environmentForm.healthPath().invalid()) { <small class="field-error">{{ environmentForm.healthPath().errors()[0]?.message }}</small> }</label>
                 <label><span>Metrics path</span><input type="text" [formField]="environmentForm.metricsPath" />@if (environmentForm.metricsPath().touched() && environmentForm.metricsPath().invalid()) { <small class="field-error">{{ environmentForm.metricsPath().errors()[0]?.message }}</small> }</label>

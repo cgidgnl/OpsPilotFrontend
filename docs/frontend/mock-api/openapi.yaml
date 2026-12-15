@@ -287,7 +287,7 @@ paths:
     post:
       tags: [Environments]
       operationId: createApplicationEnvironment
-      summary: Add an environment configuration to an application
+      summary: Add the application's production environment
       requestBody:
         required: true
         content:
@@ -301,7 +301,7 @@ paths:
               schema: { $ref: '#/components/schemas/ApplicationEnvironment' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { description: An environment with this name already exists for the application. }
+        '409': { description: The application already has its production environment. }
         '422': { description: Environment fields are invalid. }
 
   /applications/{applicationId}/environments/{environmentId}:
@@ -331,7 +331,7 @@ paths:
               schema: { $ref: '#/components/schemas/ApplicationEnvironment' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { description: An environment with this name already exists for the application. }
+        '409': { description: The application already has its production environment. }
         '422': { description: Environment fields are invalid. }
     delete:
       tags: [Environments]
@@ -690,7 +690,7 @@ components:
         environments:
           type: array
           minItems: 1
-          maxItems: 30
+          maxItems: 1
           items: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
     RegistrationWriteInput:
       type: object
@@ -702,7 +702,7 @@ components:
         environments:
           type: array
           minItems: 1
-          maxItems: 30
+          maxItems: 1
           items: { $ref: '#/components/schemas/ApplicationEnvironmentWriteInput' }
     RegistrationDetail:
       type: object
@@ -771,7 +771,7 @@ components:
       additionalProperties: false
       required: [name, baseUrl, healthPath, metricsPath, springBootAdminName, anomaly, sources, notifications, enabled]
       properties:
-        name: { type: string, minLength: 1 }
+        name: { type: string, const: prod, description: Production environment. }
         baseUrl: { type: string, format: uri }
         healthPath: { type: string, pattern: '^/' }
         metricsPath: { type: string, pattern: '^/' }

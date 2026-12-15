@@ -117,8 +117,8 @@ function validateApplicationInput(body, response, includeEnvironments = false) {
   if (typeof ownerTeam !== 'string' || ownerTeam.trim().length === 0 || ownerTeam.length > 120) {
     fieldErrors.push({ field: 'ownerTeam', code: 'INVALID_OWNER_TEAM', message: 'Owner team is required and must be 120 characters or fewer.' });
   }
-  if (includeEnvironments && body.environments !== undefined && (!Array.isArray(body.environments) || body.environments.length > 30)) {
-    fieldErrors.push({ field: 'environments', code: 'INVALID_ENVIRONMENTS', message: 'Provide up to 30 environment configurations.' });
+  if (includeEnvironments && body.environments !== undefined && (!Array.isArray(body.environments) || body.environments.length > 1)) {
+    fieldErrors.push({ field: 'environments', code: 'INVALID_ENVIRONMENTS', message: 'Each application can have one production environment.' });
   }
 
   if (fieldErrors.length > 0) {
@@ -169,6 +169,9 @@ function validateEnvironmentInput(body, response) {
     if (typeof body[field] !== 'string' || (field !== 'springBootAdminName' && body[field].trim().length === 0)) {
       fieldErrors.push({ field, code: 'REQUIRED', message: `${field} must be a string${field === 'springBootAdminName' ? '.' : ' and cannot be empty.'}` });
     }
+  }
+  if (body.name !== 'prod') {
+    fieldErrors.push({ field: 'name', code: 'NON_PRODUCTION_ENVIRONMENT', message: 'Only the prod environment is supported.' });
   }
   try {
     const url = new URL(body.baseUrl);
@@ -292,6 +295,7 @@ async function createApplicationEnvironment(request, response, applicationId) {
   if (!application) return sendError(response, 404, 'NOT_FOUND', 'Application was not found.');
   const input = validateEnvironmentInput(await readJsonBody(request), response);
   if (!input) return;
+  if (application.environments.length >= 1) return sendError(response, 409, 'PRODUCTION_ENVIRONMENT_EXISTS', 'An application can have only one production environment.');
   if (hasDuplicateEnvironmentName(application, input.name)) return sendError(response, 409, 'ENVIRONMENT_NAME_EXISTS', 'An environment with this name already exists for the application.');
   const environment = { environmentId: randomUUID(), ...input };
   application.environments.push(environment);

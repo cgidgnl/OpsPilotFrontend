@@ -4,21 +4,7 @@
       "environmentId": "production",
       "name": "Production",
       "description": "Customer-facing workloads.",
-      "applicationCount": 3,
-      "status": "DEGRADED"
-    },
-    {
-      "environmentId": "staging",
-      "name": "Staging",
-      "description": "Pre-release validation workloads.",
       "applicationCount": 4,
-      "status": "ACTIVE"
-    },
-    {
-      "environmentId": "development",
-      "name": "Development",
-      "description": "Developer integration workloads.",
-      "applicationCount": 2,
       "status": "ACTIVE"
     }
   ]
