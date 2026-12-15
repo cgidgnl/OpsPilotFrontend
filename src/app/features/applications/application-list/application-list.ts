@@ -383,6 +383,10 @@ export class ApplicationListPage {
     }));
   }
 
+  protected canAddDataSource(source: DataSourceType): boolean {
+    return DATA_SOURCE_ADD_ENABLED[source];
+  }
+
   protected removeDataSource(source: DataSourceType): void {
     this.environmentError.set('');
     this.pendingDelete.set({ kind: 'source', source, environmentName: this.environmentModel().name });
