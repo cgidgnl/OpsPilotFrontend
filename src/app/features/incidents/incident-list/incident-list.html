@@ -1,27 +1,38 @@
 <section class="section-page" aria-labelledby="incidents-title">
   <header class="section-page-heading">
     <p class="section-breadcrumb">OPERATIONS</p>
-    <div class="section-title-row">
-      <div><h1 id="incidents-title">Incidents</h1><p>Review and filter incidents reported by monitored applications.</p></div>
+    <div class="section-title-row incident-page-heading">
+      <div>
+        <h1 id="incidents-title">Incident queue</h1>
+        <p>Investigate application events and track incidents through resolution.</p>
+      </div>
+      <button class="secondary-action incident-refresh" type="button" [disabled]="incidents.isLoading()" (click)="incidents.reload()" aria-label="Refresh incident list">
+        <span aria-hidden="true">↻</span> Refresh
+      </button>
     </div>
   </header>
 
-  <section class="data-panel incident-queue-panel" aria-label="Incident filters and results">
-    <div class="incident-filters">
-      <label>Status
-        <select [value]="status()" (change)="setStatus($any($event.target).value)">
-          <option value="">All statuses</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option>
-        </select>
-      </label>
-      <label>Application
-        <select [value]="application()" (change)="setApplication($any($event.target).value)">
+  <section class="data-panel incident-queue-panel" aria-label="Incident queue">
+    <div class="incident-toolbar">
+      <div class="incident-filter-group">
+        <span class="incident-filter-label" id="incident-status-label">Status</span>
+        <div class="incident-status-options" role="group" aria-labelledby="incident-status-label">
+          <button type="button" [class.incident-filter-option--active]="status() === ''" [attr.aria-pressed]="status() === ''" (click)="setStatus('')">All</button>
+          <button type="button" [class.incident-filter-option--active]="status() === 'OPEN'" [attr.aria-pressed]="status() === 'OPEN'" (click)="setStatus('OPEN')">Open</button>
+          <button type="button" [class.incident-filter-option--active]="status() === 'CLOSED'" [attr.aria-pressed]="status() === 'CLOSED'" (click)="setStatus('CLOSED')">Closed</button>
+        </div>
+      </div>
+      <label class="incident-application-filter">Application
+        <select [value]="application()" (change)="setApplication($any($event.target).value)" aria-label="Filter by application">
           <option value="">All applications</option>
           @if (applications.hasValue()) {
             @for (app of applications.value().items; track app.id) { <option [value]="app.name">{{ app.name }}</option> }
           }
         </select>
       </label>
-      <span class="incident-result-count">{{ incidents.value()?.total ?? 0 }} incidents</span>
+      @if (hasFilters()) {
+        <button class="incident-clear-filters" type="button" (click)="clearFilters()">Clear filters</button>
+      }
     </div>
 
     @if (incidents.isLoading()) {
@@ -29,29 +40,53 @@
     } @else if (incidents.error()) {
       <app-page-state state="error" title="Incidents are unavailable" description="The incident API did not return a result." actionLabel="Retry" (action)="incidents.reload()" />
     } @else if (incidents.hasValue()) {
-      @if (incidents.value().items.length === 0) {
-        <app-page-state state="empty" title="No incidents found" description="Try another status or application filter." />
-      } @else {
-        <div class="table-scroll">
-          <table class="data-table incident-queue-table">
-            <thead><tr><th>Incident</th><th>Application</th><th>Environment</th><th>Type</th><th>Status</th><th>Opened</th><th>Events</th></tr></thead>
-            <tbody>
-              @for (incident of incidents.value().items; track incident.id) {
-                <tr>
-                  <td><a [routerLink]="['/incidents', incident.id]">{{ incident.summary }}</a><span class="table-secondary">{{ incident.id }}</span></td>
-                  <td>{{ incident.application }}</td><td>{{ incident.environment }}</td><td>{{ incident.type.replaceAll('_', ' ') }}</td>
-                  <td><span class="incident-status-pill" [class.incident-status-pill--closed]="incident.status === 'CLOSED'">{{ incident.status }}</span></td>
-                  <td><time [attr.datetime]="incident.openedAt">{{ incident.openedAt | date: 'medium' }}</time></td><td>{{ incident.eventCount }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      <div class="incident-list-heading" aria-live="polite">
+        <div>
+          <h2>All incidents <span>{{ incidents.value().total }}</span></h2>
+          <p>Showing {{ firstVisible() }}–{{ lastVisible() }} of {{ incidents.value().total }}</p>
         </div>
+        <span class="incident-api-indicator"><span aria-hidden="true"></span> Live API data</span>
+      </div>
+      @if (incidents.value().items.length === 0) {
+        <div class="incident-empty-state" role="status">
+          <span class="incident-empty-icon" aria-hidden="true">✓</span>
+          <h3>{{ hasFilters() ? 'No matching incidents' : 'No incidents yet' }}</h3>
+          <p>{{ hasFilters() ? 'Try another status or application, or clear the current filters.' : 'New incidents will appear here when the platform detects an application issue.' }}</p>
+          @if (hasFilters()) { <button class="secondary-action" type="button" (click)="clearFilters()">Clear filters</button> }
+        </div>
+      } @else {
+        <ul class="incident-list" aria-label="Incidents">
+          @for (incident of incidents.value().items; track incident.id) {
+            <li class="incident-row">
+              <div class="incident-row-main">
+                <a class="incident-row-title" [routerLink]="['/incidents', incident.id]">{{ incident.summary }}</a>
+                <span class="incident-row-id">{{ incident.id }}</span>
+                <div class="incident-row-meta">
+                  <span class="incident-app-mark" aria-hidden="true">{{ applicationInitials(incident.application) }}</span>
+                  <span class="incident-app-name">{{ incident.application }}</span>
+                  <span class="incident-meta-divider" aria-hidden="true"></span>
+                  <span>{{ incident.environment }}</span>
+                  <span class="incident-meta-divider" aria-hidden="true"></span>
+                  <span>{{ incident.eventCount }} {{ incident.eventCount === 1 ? 'event' : 'events' }}</span>
+                </div>
+              </div>
+              <div class="incident-row-aside">
+                <div class="incident-row-badges">
+                  <span class="incident-status-pill" [class.incident-status-pill--closed]="incident.status === 'CLOSED'">{{ statusLabel(incident.status) }}</span>
+                  <span class="incident-type-pill">{{ incidentTypeLabel(incident.type) }}</span>
+                </div>
+                <time class="incident-opened-time" [attr.datetime]="incident.openedAt">Opened {{ incident.openedAt | date: 'medium' }}</time>
+              </div>
+            </li>
+          }
+        </ul>
       }
       <nav class="incident-pagination" aria-label="Incident pages">
-        <button class="secondary-action" type="button" [disabled]="page() === 0" (click)="previousPage()">Previous</button>
         <span>Page {{ page() + 1 }} of {{ totalPages() }}</span>
-        <button class="secondary-action" type="button" [disabled]="page() + 1 >= totalPages()" (click)="nextPage()">Next</button>
+        <div>
+          <button class="secondary-action" type="button" [disabled]="page() === 0" (click)="previousPage()">← Previous</button>
+          <button class="secondary-action" type="button" [disabled]="page() + 1 >= totalPages()" (click)="nextPage()">Next →</button>
+        </div>
       </nav>
     }
   </section>

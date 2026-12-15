@@ -16,6 +16,9 @@ export class IncidentListPage {
   protected readonly application = signal('');
   protected readonly page = signal(0);
   protected readonly pageSize = 20;
+  protected readonly hasFilters = computed(() => Boolean(this.status() || this.application()));
+  protected readonly firstVisible = computed(() => (this.incidents.value()?.total ?? 0) === 0 ? 0 : this.page() * this.pageSize + 1);
+  protected readonly lastVisible = computed(() => Math.min((this.page() + 1) * this.pageSize, this.incidents.value()?.total ?? 0));
   protected readonly incidents = this.api.incidentList(() => ({
     status: this.status(),
     application: this.application(),
@@ -32,6 +35,24 @@ export class IncidentListPage {
   protected setApplication(value: string): void {
     this.application.set(value);
     this.page.set(0);
+  }
+
+  protected clearFilters(): void {
+    this.status.set('');
+    this.application.set('');
+    this.page.set(0);
+  }
+
+  protected statusLabel(value: string): string {
+    return value === 'OPEN' ? 'Open' : value === 'CLOSED' ? 'Closed' : value;
+  }
+
+  protected incidentTypeLabel(value: string): string {
+    return value.toLowerCase().replaceAll('_', ' ');
+  }
+
+  protected applicationInitials(name: string): string {
+    return name.slice(0, 2).toUpperCase();
   }
 
   protected previousPage(): void {
