@@ -167,7 +167,7 @@
           @for (environment of environmentEntries(); track environment.environmentId) {
             <article class="environment-item">
               <div class="environment-item-title">
-                <button class="environment-name-button" type="button" [attr.aria-expanded]="selectedEnvironmentId() === environment.environmentId" [attr.aria-controls]="selectedEnvironmentId() === environment.environmentId ? 'selected-environment-details' : null" (click)="toggleEnvironmentDetails(environment)">{{ environmentLabel(environment.name) }}</button>
+                <button class="environment-name-button" type="button" [attr.aria-label]="(selectedEnvironmentId() === environment.environmentId ? 'Hide' : 'Show') + ' ' + environmentLabel(environment.name) + ' environment details'" [attr.aria-expanded]="selectedEnvironmentId() === environment.environmentId" [attr.aria-controls]="selectedEnvironmentId() === environment.environmentId ? 'selected-environment-details' : null" (click)="toggleEnvironmentDetails(environment)">{{ environmentLabel(environment.name) }}</button>
                 <span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span>
               </div>
               <div class="row-actions">

@@ -238,7 +238,7 @@ export class ApplicationListPage {
     this.registrationEnvironmentMode.set(false);
     this.environmentTarget.set(application);
     this.environmentEntries.set(application.environments ?? []);
-    this.selectedEnvironmentId.set(null);
+    this.selectedEnvironmentId.set(application.environments?.[0]?.environmentId ?? null);
     this.environmentEditorOpen.set(false);
     this.environmentError.set('');
   }
