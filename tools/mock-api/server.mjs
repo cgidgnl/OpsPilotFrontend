@@ -892,8 +892,21 @@ server.listen(configuredPort, '127.0.0.1', () => {
   process.stdout.write(`OpsPilot mock API listening at http://127.0.0.1:${configuredPort}\n`);
 });
 
+let isShuttingDown = false;
+
 function stopServer() {
-  server.close(() => process.exit(0));
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
+  const forceCloseTimer = setTimeout(() => server.closeAllConnections(), 5000);
+  forceCloseTimer.unref();
+  server.close((error) => {
+    clearTimeout(forceCloseTimer);
+    if (error) {
+      process.stderr.write(`Mock API shutdown failed: ${error.message}\n`);
+      process.exitCode = 1;
+    }
+  });
 }
 
 process.on('SIGINT', stopServer);
