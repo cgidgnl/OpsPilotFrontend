@@ -89,6 +89,10 @@ export class ApplicationListPage {
   protected readonly registrationEnvironmentIndex = signal<number | null>(null);
   protected readonly environmentTarget = signal<ApplicationSummary | null>(null);
   protected readonly environmentEntries = signal<ApplicationEnvironment[]>([]);
+  protected readonly selectedEnvironmentId = signal<string | null>(null);
+  protected readonly selectedEnvironment = computed(() =>
+    this.environmentEntries().find((environment) => environment.environmentId === this.selectedEnvironmentId()) ?? null,
+  );
   protected readonly environmentEditorOpen = signal(false);
   protected readonly editingEnvironment = signal<ApplicationEnvironment | null>(null);
   protected readonly environmentSubmitting = signal(false);
@@ -234,13 +238,19 @@ export class ApplicationListPage {
     this.registrationEnvironmentMode.set(false);
     this.environmentTarget.set(application);
     this.environmentEntries.set(application.environments ?? []);
+    this.selectedEnvironmentId.set(null);
     this.environmentEditorOpen.set(false);
     this.environmentError.set('');
+  }
+
+  protected toggleEnvironmentDetails(environment: ApplicationEnvironment): void {
+    this.selectedEnvironmentId.update((current) => current === environment.environmentId ? null : environment.environmentId);
   }
 
   protected closeEnvironments(): void {
     if (!this.environmentSubmitting()) {
       this.environmentTarget.set(null);
+      this.selectedEnvironmentId.set(null);
       this.registrationEnvironmentMode.set(false);
       this.registrationEnvironmentIndex.set(null);
     }
@@ -385,6 +395,11 @@ export class ApplicationListPage {
 
   protected environmentLabel(name: string): string {
     return name.toLowerCase() === 'prod' ? 'Production' : name;
+  }
+
+  protected notificationSummary(environment: ApplicationEnvironment): string {
+    const channels = environment.notifications.channels;
+    return channels.length ? channels.map((channel) => `${channel.type}: ${channel.target}`).join(' · ') : 'None configured';
   }
 
   protected removeDataSource(source: DataSourceType): void {
@@ -585,6 +600,7 @@ export class ApplicationListPage {
         this.environmentError.set('');
         await this.api.deleteApplicationEnvironment(request.application.id, request.environment.environmentId, roleId);
         this.environmentEntries.update((items) => items.filter((item) => item.environmentId !== request.environment.environmentId));
+        this.selectedEnvironmentId.set(null);
         this.applications.reload();
         this.environments.reload();
         this.saveNotice.set(`${request.environment.name} environment was deleted from ${request.application.name}.`);

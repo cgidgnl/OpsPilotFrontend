@@ -166,26 +166,53 @@
           }
           @for (environment of environmentEntries(); track environment.environmentId) {
             <article class="environment-item">
-              <div>
-                <div class="environment-item-title"><h3>{{ environmentLabel(environment.name) }}</h3><span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span></div>
-                <a class="environment-base-url" [href]="environment.baseUrl" target="_blank" rel="noopener noreferrer">{{ environment.baseUrl }}</a>
-                <p>{{ environment.anomaly.metricName }} {{ environment.anomaly.tag }}: {{ environment.anomaly.errorThreshold }} errors / {{ environment.anomaly.windowSeconds }}s</p>
-                <div class="source-test-actions" aria-label="Retest environment connections">
-                  @for (source of ['health', 'splunk', 'github', 'azure-devops']; track source) {
-                    <button class="table-action" type="button" [disabled]="testingSource() === sourceTestKey(environment, source)" (click)="testSourceForEnvironment(environment, source)">
-                      {{ testingSource() === sourceTestKey(environment, source) ? 'Testing…' : 'Test ' + (source === 'azure-devops' ? 'Azure DevOps' : source) }}
-                    </button>
-                    @if (sourceTestResults()[sourceTestKey(environment, source)]; as check) {
-                      <span class="source-test-result" [class.source-test-result--failed]="check.result === 'FAILED'">{{ check.result }}: {{ check.message }}</span>
-                    }
-                  }
-                </div>
+              <div class="environment-item-title">
+                <button class="environment-name-button" type="button" [attr.aria-expanded]="selectedEnvironmentId() === environment.environmentId" [attr.aria-controls]="selectedEnvironmentId() === environment.environmentId ? 'selected-environment-details' : null" (click)="toggleEnvironmentDetails(environment)">{{ environmentLabel(environment.name) }}</button>
+                <span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span>
               </div>
               <div class="row-actions">
                 <button class="table-action" type="button" (click)="openEnvironmentForm(environment)">Update</button>
                 <button class="table-action table-action--danger" type="button" [disabled]="environmentDeleting() === environment.environmentId" (click)="deleteEnvironment(environment)">Delete</button>
               </div>
             </article>
+          }
+          @if (selectedEnvironment(); as selected) {
+            <section id="selected-environment-details" class="environment-details" aria-labelledby="selected-environment-title">
+              <div class="environment-details-heading">
+                <div><p class="panel-eyebrow">ENVIRONMENT DETAILS</p><h3 id="selected-environment-title">{{ environmentLabel(selected.name) }}</h3></div>
+                <span class="status-pill" [class.status-pill--active]="selected.enabled" [class.status-pill--unavailable]="!selected.enabled">{{ selected.enabled ? 'Enabled' : 'Disabled' }}</span>
+              </div>
+              <dl class="environment-details-grid">
+                <div><dt>Base URL</dt><dd><a [href]="selected.baseUrl" target="_blank" rel="noopener noreferrer">{{ selected.baseUrl }}</a></dd></div>
+                <div><dt>Health path</dt><dd>{{ selected.healthPath }}</dd></div>
+                <div><dt>Metrics path</dt><dd>{{ selected.metricsPath }}</dd></div>
+                <div><dt>Spring Boot Admin name</dt><dd>{{ selected.springBootAdminName || 'Not configured' }}</dd></div>
+                <div><dt>Anomaly metric</dt><dd>{{ selected.anomaly.metricName }} · {{ selected.anomaly.tag }}</dd></div>
+                <div><dt>Error threshold</dt><dd>{{ selected.anomaly.errorThreshold }} errors / {{ selected.anomaly.windowSeconds }} seconds</dd></div>
+                <div class="environment-details-wide">
+                  <dt>Data sources</dt>
+                  <dd class="environment-details-sources">
+                    @if (selected.sources.splunk) { <span>Splunk · {{ selected.sources.splunk.index }}</span> }
+                    @if (selected.sources.github) { <span>GitHub · {{ selected.sources.github.repo }}</span> }
+                    @if (selected.sources.azureDevOps) { <span>Azure DevOps · {{ selected.sources.azureDevOps.organization }}/{{ selected.sources.azureDevOps.project }}</span> }
+                    @if (selected.sources.loki) { <span>Loki</span> }
+                    @if (selected.sources.prometheus) { <span>Prometheus</span> }
+                    @if (!selected.sources.splunk && !selected.sources.github && !selected.sources.azureDevOps && !selected.sources.loki && !selected.sources.prometheus) { <span>None configured</span> }
+                  </dd>
+                </div>
+                <div class="environment-details-wide"><dt>Notifications</dt><dd>{{ notificationSummary(selected) }}</dd></div>
+              </dl>
+              <div class="source-test-actions" aria-label="Retest environment connections">
+                @for (source of ['health', 'splunk', 'github', 'azure-devops']; track source) {
+                  <button class="table-action" type="button" [disabled]="testingSource() === sourceTestKey(selected, source)" (click)="testSourceForEnvironment(selected, source)">
+                    {{ testingSource() === sourceTestKey(selected, source) ? 'Testing…' : 'Test ' + (source === 'azure-devops' ? 'Azure DevOps' : source) }}
+                  </button>
+                  @if (sourceTestResults()[sourceTestKey(selected, source)]; as check) {
+                    <span class="source-test-result" [class.source-test-result--failed]="check.result === 'FAILED'">{{ check.result }}: {{ check.message }}</span>
+                  }
+                }
+              </div>
+            </section>
           }
         } @else {
           <form class="environment-form" (submit)="saveEnvironment($event)">
