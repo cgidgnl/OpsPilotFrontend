@@ -31,6 +31,13 @@ const emptyEnvironmentDraft = (): EnvironmentDraft => ({
 });
 
 type DataSourceType = 'splunk' | 'github' | 'azureDevOps' | 'loki' | 'prometheus';
+const DATA_SOURCE_ADD_ENABLED: Record<DataSourceType, boolean> = {
+  splunk: true,
+  github: true,
+  azureDevOps: true,
+  loki: false,
+  prometheus: false,
+};
 type DeleteRequest =
   | { kind: 'application'; application: ApplicationSummary }
   | { kind: 'environment'; application: ApplicationSummary; environment: ApplicationEnvironment }
@@ -365,6 +372,7 @@ export class ApplicationListPage {
   }
 
   protected addDataSource(source: DataSourceType): void {
+    if (!DATA_SOURCE_ADD_ENABLED[source]) return;
     this.environmentModel.update((draft) => ({
       ...draft,
       ...(source === 'splunk' ? { splunkEnabled: true } : {}),
