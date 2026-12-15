@@ -577,8 +577,10 @@ export class ApplicationListPage {
     return `This removes the ${this.sourceLabel(request.source)} configuration from ${request.environmentName || 'this environment'} in the current form. It will be applied when you save the environment; cancel the environment form to discard this change.`;
   }
 
-  protected sourceLabel(source: DataSourceType): string {
-    return source === 'azureDevOps' ? 'Azure DevOps' : source.charAt(0).toUpperCase() + source.slice(1);
+  protected sourceLabel(source: string): string {
+    if (source === 'azure-devops' || source === 'azureDevOps') return 'Azure DevOps';
+    if (source === 'github') return 'GitHub';
+    return source.charAt(0).toUpperCase() + source.slice(1);
   }
 
   protected async confirmDelete(): Promise<void> {

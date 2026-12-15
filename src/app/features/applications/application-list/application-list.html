@@ -202,16 +202,29 @@
                 </div>
                 <div class="environment-details-wide"><dt>Notifications</dt><dd>{{ notificationSummary(selected) }}</dd></div>
               </dl>
-              <div class="source-test-actions" aria-label="Retest environment connections">
-                @for (source of ['health', 'splunk', 'github', 'azure-devops']; track source) {
-                  <button class="table-action" type="button" [disabled]="testingSource() === sourceTestKey(selected, source)" (click)="testSourceForEnvironment(selected, source)">
-                    {{ testingSource() === sourceTestKey(selected, source) ? 'Testing…' : 'Test ' + (source === 'azure-devops' ? 'Azure DevOps' : source) }}
-                  </button>
-                  @if (sourceTestResults()[sourceTestKey(selected, source)]; as check) {
-                    <span class="source-test-result" [class.source-test-result--failed]="check.result === 'FAILED'">{{ check.result }}: {{ check.message }}</span>
+              @if (canManageApplications()) {
+                <div class="source-test-actions" aria-label="Retest environment connections">
+                  @for (source of ['health', 'splunk', 'github', 'azure-devops']; track source) {
+                    <button class="table-action" type="button" [disabled]="testingSource() !== ''" [attr.aria-busy]="testingSource() === sourceTestKey(selected, source)" [attr.aria-label]="(testingSource() === sourceTestKey(selected, source) ? 'Testing ' : 'Test ') + sourceLabel(source)" (click)="testSourceForEnvironment(selected, source)">
+                      @if (testingSource() === sourceTestKey(selected, source)) { <span class="mini-check-spinner" aria-hidden="true"></span> } @else { Test {{ sourceLabel(source) }} }
+                    </button>
                   }
+                </div>
+                @if (sourceTestResults()[sourceTestKey(selected, 'health')] || sourceTestResults()[sourceTestKey(selected, 'splunk')] || sourceTestResults()[sourceTestKey(selected, 'github')] || sourceTestResults()[sourceTestKey(selected, 'azure-devops')]) {
+                  <ul class="connection-check-list" aria-label="Environment connection test statuses" aria-live="polite">
+                    @for (source of ['health', 'splunk', 'github', 'azure-devops']; track source) {
+                      @if (sourceTestResults()[sourceTestKey(selected, source)]; as check) {
+                        <li [class.connection-check--ok]="check.result === 'OK'" [class.connection-check--failed]="check.result === 'FAILED'" [class.connection-check--skipped]="check.result === 'SKIPPED'">
+                          <span class="connection-check-icon" aria-hidden="true">{{ check.result === 'OK' ? '✓' : check.result === 'FAILED' ? '!' : '–' }}</span>
+                          <span class="connection-check-source">{{ sourceLabel(source) }}</span>
+                          <strong>{{ check.result }}</strong>
+                          <span class="connection-check-message">{{ check.message }}</span>
+                        </li>
+                      }
+                    }
+                  </ul>
                 }
-              </div>
+              }
             </section>
           }
         } @else {

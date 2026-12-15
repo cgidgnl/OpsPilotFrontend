@@ -63,6 +63,67 @@
       </section>
     </div>
 
+    <section class="data-panel application-environment-details" aria-labelledby="application-environment-details-title">
+      <div class="data-panel-heading">
+        <div><p class="panel-eyebrow">CONFIGURATION</p><h2 id="application-environment-details-title">Production environment details</h2></div>
+      </div>
+      @if (app.environments.length === 0) {
+        <p class="inline-state">No production environment is configured.</p>
+      }
+      @for (environment of app.environments; track environment.environmentId) {
+        <section class="application-environment-card" [attr.aria-labelledby]="'environment-title-' + environment.environmentId">
+          <div class="application-environment-heading">
+            <h3 [id]="'environment-title-' + environment.environmentId">{{ environmentLabel(environment.name) }}</h3>
+            <span class="status-pill" [class.status-pill--active]="environment.enabled" [class.status-pill--unavailable]="!environment.enabled">{{ environment.enabled ? 'Enabled' : 'Disabled' }}</span>
+          </div>
+          <dl class="environment-details-grid">
+            <div><dt>Base URL</dt><dd><a [href]="environment.baseUrl" target="_blank" rel="noopener noreferrer">{{ environment.baseUrl }}</a></dd></div>
+            <div><dt>Health path</dt><dd>{{ environment.healthPath }}</dd></div>
+            <div><dt>Metrics path</dt><dd>{{ environment.metricsPath }}</dd></div>
+            <div><dt>Spring Boot Admin name</dt><dd>{{ environment.springBootAdminName || 'Not configured' }}</dd></div>
+            <div><dt>Anomaly metric</dt><dd>{{ environment.anomaly.metricName }} · {{ environment.anomaly.tag }}</dd></div>
+            <div><dt>Error threshold</dt><dd>{{ environment.anomaly.errorThreshold }} errors / {{ environment.anomaly.windowSeconds }} seconds</dd></div>
+            <div class="environment-details-wide">
+              <dt>Data sources</dt>
+              <dd class="environment-details-sources">
+                @if (environment.sources.splunk) { <span>Splunk · {{ environment.sources.splunk.index }}</span> }
+                @if (environment.sources.github) { <span>GitHub · {{ environment.sources.github.repo }}</span> }
+                @if (environment.sources.azureDevOps) { <span>Azure DevOps · {{ environment.sources.azureDevOps.organization }}/{{ environment.sources.azureDevOps.project }}</span> }
+                @if (!environment.sources.splunk && !environment.sources.github && !environment.sources.azureDevOps) { <span>None configured</span> }
+              </dd>
+            </div>
+            <div class="environment-details-wide"><dt>Notifications</dt><dd>{{ notificationSummary(environment) }}</dd></div>
+          </dl>
+
+          @if (canCheckConnections()) {
+            <div class="application-check-actions" aria-label="Validate production environment configuration">
+              <button class="secondary-action" type="button" [disabled]="checking() !== null" [attr.aria-busy]="checking() === checkKey(environment.environmentId, 'dry-run')" (click)="dryRun(app, environment)">
+                @if (checking() === checkKey(environment.environmentId, 'dry-run')) { <span class="mini-check-spinner" aria-hidden="true"></span> } @else { Validate configuration (dry run) }
+              </button>
+              @for (source of ['health', 'splunk', 'azure-devops']; track source) {
+                <button class="secondary-action" type="button" [disabled]="checking() !== null" [attr.aria-busy]="checking() === checkKey(environment.environmentId, source)" [attr.aria-label]="(checking() === checkKey(environment.environmentId, source) ? 'Testing ' : 'Test ') + checkLabel(source)" (click)="testSource(environment, source)">
+                  @if (checking() === checkKey(environment.environmentId, source)) { <span class="mini-check-spinner" aria-hidden="true"></span> } @else { Test {{ checkLabel(source) }} }
+                </button>
+              }
+            </div>
+            @if (checkError()) { <p class="action-error" role="alert">{{ checkError() }}</p> }
+            @if (checksForEnvironment(environment.environmentId).length) {
+              <ul class="connection-check-list" aria-label="Configuration check statuses" aria-live="polite">
+                @for (check of checksForEnvironment(environment.environmentId); track check.source) {
+                  <li [class.connection-check--ok]="check.result === 'OK'" [class.connection-check--failed]="check.result === 'FAILED'" [class.connection-check--skipped]="check.result === 'SKIPPED'">
+                    <span class="connection-check-icon" aria-hidden="true">{{ check.result === 'OK' ? '✓' : check.result === 'FAILED' ? '!' : '–' }}</span>
+                    <span class="connection-check-source">{{ checkLabel(check.source) }}</span>
+                    <strong>{{ check.result }}</strong>
+                    <span class="connection-check-message">{{ check.message }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </section>
+      }
+    </section>
+
     <section class="data-panel related-incidents-panel" aria-labelledby="related-incidents-title">
       <div class="data-panel-heading">
         <div><p class="panel-eyebrow">OPERATIONAL CONTEXT</p><h2 id="related-incidents-title">Related incidents</h2></div>
