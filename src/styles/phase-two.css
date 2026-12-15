@@ -303,6 +303,14 @@
 .related-incidents-panel { margin-top: 16px; }
 .related-incident-list li { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, .8fr) auto auto; }
 .related-incident-list a { font-size: var(--font-size-supporting); font-weight: 650; }
+.incident-filters { display: flex; align-items: end; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.incident-filters label { display: grid; gap: 6px; color: var(--color-muted); font-size: var(--font-size-caption); font-weight: 650; }
+.incident-filters select { min-width: 190px; min-height: 42px; padding: 8px 34px 8px 11px; border: 1px solid var(--color-border); border-radius: 9px; color: var(--color-ink); background: var(--color-surface); font: inherit; }
+.incident-result-count { margin-left: auto; padding-bottom: 10px; color: var(--color-muted); font-size: var(--font-size-supporting); }
+.incident-status-pill { display: inline-flex; padding: 5px 9px; border-radius: 999px; color: #80581b; background: #fff3d4; font-size: var(--font-size-caption); font-weight: 750; }
+.incident-status-pill--closed { color: #17684d; background: #e2f5eb; }
+.incident-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; color: var(--color-muted); font-size: var(--font-size-supporting); }
+.incident-queue-table td:first-child { min-width: 270px; }
 .back-link { display: inline-block; margin-top: 14px; font-size: var(--font-size-supporting); }
 
 @media (max-width: 980px) {

@@ -553,43 +553,26 @@ function encodeCursor(offset) {
 function listIncidents(url) {
   const fixture = clone(fixtures.incidents);
   const params = url.searchParams;
-  const statuses = params.getAll('status');
-  const severities = params.getAll('severity');
-  const applicationId = params.get('applicationId');
-  const environment = params.get('environment');
-  const from = params.get('from');
-  const to = params.get('to');
-  const requestedLimit = Number(params.get('limit') ?? 25);
-  const limit = Number.isFinite(requestedLimit)
-    ? Math.max(1, Math.min(100, Math.floor(requestedLimit)))
-    : 25;
-  const offset = parseCursor(params.get('cursor'));
-
-  if (offset === null) {
-    return { error: 'Invalid cursor.' };
-  }
+  const status = params.get('status');
+  const application = params.get('application');
+  const requestedPage = Number(params.get('page') ?? 0);
+  const requestedSize = Number(params.get('size') ?? 20);
+  const page = Number.isInteger(requestedPage) && requestedPage >= 0 ? requestedPage : 0;
+  const size = Number.isInteger(requestedSize) ? Math.max(1, Math.min(100, requestedSize)) : 20;
 
   const filtered = fixture.items.filter((incident) => {
-    const createdAt = Date.parse(incident.createdAt);
     return (
-      (statuses.length === 0 || statuses.includes(incident.status)) &&
-      (severities.length === 0 || severities.includes(incident.severity)) &&
-      (!applicationId || applicationId === incident.applicationId || applicationId === incident.application) &&
-      (!environment || environment === incident.environment) &&
-      (!from || createdAt >= Date.parse(from)) &&
-      (!to || createdAt < Date.parse(to))
+      (!status || status === incident.status) &&
+      (!application || application === incident.application || application === incident.applicationId)
     );
   });
 
-  const items = filtered.slice(offset, offset + limit);
-  const hasMore = offset + items.length < filtered.length;
+  const items = filtered.slice(page * size, (page + 1) * size);
   return {
     items,
-    page: {
-      limit,
-      hasMore,
-      nextCursor: hasMore ? encodeCursor(offset + items.length) : null,
-    },
+    page,
+    size,
+    total: filtered.length,
   };
 }
 
@@ -644,14 +627,14 @@ function getApplicationDetail(applicationId) {
     .filter((environment) => application.environmentIds.includes(environment.environmentId))
     .map(({ environmentId, name, description, status }) => ({ environmentId, name, description, status }));
   const relatedIncidents = fixtures.incidents.items
-    .filter((incident) => incident.applicationId === applicationId || incident.application === application.name)
-    .map(({ incidentId, title, severity, status, environment, updatedAt }) => ({
-      incidentId,
-      title,
-      severity,
+    .filter((incident) => incident.application === application.name)
+    .map(({ id, summary, status, environment, openedAt }) => ({
+      incidentId: id,
+      title: summary,
+      severity: 'MEDIUM',
       status,
       environment,
-      updatedAt,
+      updatedAt: openedAt,
     }));
 
   const { registryCriticality: _registryCriticality, runbookUrl: _runbookUrl, ...summary } = clone(application);
@@ -745,7 +728,9 @@ async function handleRequest(request, response) {
   }
 
   const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-  const pathname = url.pathname;
+  const pathname = url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/v1/')
+    ? url.pathname.replace('/api/', '/api/v1/')
+    : url.pathname;
 
   if (request.method === 'GET' && pathname === '/api/v1/dashboard/summary') {
     if (applyReadMockError(request, response)) return;

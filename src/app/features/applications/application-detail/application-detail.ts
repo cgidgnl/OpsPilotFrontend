@@ -31,6 +31,9 @@ export class ApplicationDetailPage {
   });
   protected readonly applicationId = computed(() => this.routeParams().get('applicationId') ?? '');
   protected readonly application = this.api.application(() => this.applicationId());
+  protected readonly applicationIncidents = this.api.incidentList(() => this.application.hasValue()
+    ? { application: this.application.value().name, page: 0, size: 20 }
+    : undefined);
   protected readonly canCheckConnections = computed(() => {
     const permissions: readonly string[] = this.session.currentRole()?.permissionKeys ?? [];
     return permissions.includes('applications:configure');

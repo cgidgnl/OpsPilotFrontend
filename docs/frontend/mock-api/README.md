@@ -24,7 +24,7 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 
 ## Proposed behavior
 
-- The Angular POC currently targets `http://127.0.0.1:4301/api/v1`; replace this development constant with deployment configuration before production.
+- The Angular development configuration targets `http://127.0.0.1:4301/api`. The production build uses the relative `/api` prefix; configure `src/environments/environment.production.ts` for deployments with a different API origin or prefix.
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
 - Registration uses `POST /registrations` with an `application` object and exactly one production environment. The UI labels it **Production** and sends `name: "prod"`; the API rejects other environment names and generates IDs. `POST /registrations/validate` runs simulated checks without saving anything. `GET` and `PUT /registrations/{applicationId}` read and replace the complete registration. Duplicate application names return `409`.
 - Successful registration returns `applicationId`, an `environments` array of `{id, name}`, and a `checks` map. These checks are deterministic mock outcomes for the UI; they do not contact application endpoints or external source services. A configured GitHub source uses the sample result `FAILED: repository not found`.
@@ -65,7 +65,7 @@ Confirm the API prefix/version, auth mechanism, final enums and transitions, inc
 
 The JSON files are sample response bodies. Start the local server from the repository root with `npm run mock:api`; it listens at `http://127.0.0.1:4301` by default. Set `MOCK_API_PORT` to change the port. The server uses Node built-ins and adds no runtime package dependency. It is bound to loopback and is intended for local development only.
 
-The Angular POC reads from `http://127.0.0.1:4301/api/v1`. Start both the mock server and Angular app locally. This origin is a development constant and must be replaced with deployment configuration before production.
+The Angular development build reads from `http://127.0.0.1:4301/api`. Start both the mock server and Angular app locally. The mock accepts `/api` and legacy `/api/v1` paths. The production build uses the relative `/api` prefix, configurable in `src/environments/environment.production.ts`.
 
 ### Routes
 
@@ -82,7 +82,7 @@ The Angular POC reads from `http://127.0.0.1:4301/api/v1`. Start both the mock s
 | GET | `/api/v1/applications/:applicationId` | Returns application detail with mock environments and related incidents. |
 | DELETE | `/api/v1/applications/:applicationId` | Deletes the application from the mock process memory. |
 | GET | `/api/v1/environments` | Returns deployment environment choices and coverage. |
-| GET | `/api/v1/incidents` | Filters and paginates the fixture incidents. Supports `status`, `severity`, `applicationId`, `environment`, `from`, `to`, `limit`, and opaque `cursor` query parameters. |
+| GET | `/api/incidents` | Returns incident records with `id`, `application`, `environment`, `type`, `status`, `openedAt`, `eventCount`, and `summary`. Supports the proposal's `status`, `application`, `page`, and `size` query parameters. |
 | GET | `/api/v1/incidents/:incidentId` | Returns the incident detail fixture plus decisions submitted during the current server process. |
 | POST | `/api/v1/incidents/:incidentId/decisions` | Accepts `APPROVE` or `REJECT`, requires `Idempotency-Key`, returns `202` with `processingStatus: RECEIVED`, and records a timeline event in memory. It never executes an action. |
 

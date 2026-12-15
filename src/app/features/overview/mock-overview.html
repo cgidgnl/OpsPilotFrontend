@@ -105,15 +105,15 @@
       } @else {
         <div class="table-scroll">
           <table class="ops-table">
-            <thead><tr><th scope="col">Incident</th><th scope="col">Application</th><th scope="col">Severity</th><th scope="col">State</th><th scope="col">Updated</th></tr></thead>
+            <thead><tr><th scope="col">Incident</th><th scope="col">Application</th><th scope="col">Type</th><th scope="col">State</th><th scope="col">Opened</th></tr></thead>
             <tbody>
-              @for (incident of incidents.value().items; track incident.incidentId) {
+              @for (incident of incidents.value().items; track incident.id) {
                 <tr>
-                  <td><a [routerLink]="['/incidents', incident.incidentId]">{{ incident.title }}</a><span class="table-secondary">{{ incident.incidentId }}</span></td>
+                  <td><a [routerLink]="['/incidents', incident.id]">{{ incident.summary }}</a><span class="table-secondary">{{ incident.id }}</span></td>
                   <td>{{ incident.application }}<span class="table-secondary">{{ incident.environment }}</span></td>
-                  <td><span [class]="'severity-pill severity-pill--' + incident.severity.toLowerCase()">{{ incident.severity }}</span></td>
-                  <td>{{ incident.status.replaceAll('_', ' ') }}</td>
-                  <td><time [attr.datetime]="incident.updatedAt">{{ incident.updatedAt | date: 'short' }}</time></td>
+                  <td>{{ incident.type.replaceAll('_', ' ') }}</td>
+                  <td>{{ incident.status }}</td>
+                  <td><time [attr.datetime]="incident.openedAt">{{ incident.openedAt | date: 'short' }}</time></td>
                 </tr>
               }
             </tbody>

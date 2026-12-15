@@ -28,7 +28,6 @@
       <div><span>Criticality</span><strong>{{ app.criticality }}</strong></div>
       <div><span>Open incidents</span><strong>{{ app.openIncidentCount }}</strong></div>
       <div><span>Last telemetry</span><strong>@if (app.lastTelemetryAt) { <time [attr.datetime]="app.lastTelemetryAt">{{ app.lastTelemetryAt | date: 'medium' }}</time> } @else { Not available }</strong></div>
-      <div><span>Registered</span><strong><time [attr.datetime]="app.createdAt">{{ app.createdAt | date: 'mediumDate' }}</time></strong></div>
     </div>
 
     <div class="detail-grid">
@@ -126,19 +125,23 @@
 
     <section class="data-panel related-incidents-panel" aria-labelledby="related-incidents-title">
       <div class="data-panel-heading">
-        <div><p class="panel-eyebrow">OPERATIONAL CONTEXT</p><h2 id="related-incidents-title">Related incidents</h2></div>
-        <span class="panel-count">{{ app.relatedIncidents.length }}</span>
+        <div><p class="panel-eyebrow">OPERATIONAL CONTEXT</p><h2 id="related-incidents-title">Application incidents</h2></div>
+        <span class="panel-count">{{ applicationIncidents.value()?.total ?? 0 }}</span>
       </div>
-      @if (app.relatedIncidents.length === 0) {
-        <p class="inline-state">No related incidents in this mock snapshot.</p>
+      @if (applicationIncidents.isLoading()) {
+        <p class="inline-state">Loading incidents…</p>
+      } @else if (applicationIncidents.error()) {
+        <p class="inline-state" role="alert">Application incidents could not be loaded. <button class="text-action" type="button" (click)="applicationIncidents.reload()">Retry</button></p>
+      } @else if (applicationIncidents.hasValue() && applicationIncidents.value().items.length === 0) {
+        <p class="inline-state">No incidents found for this application.</p>
       } @else {
         <ul class="related-incident-list">
-          @for (incident of app.relatedIncidents; track incident.incidentId) {
+          @for (incident of applicationIncidents.value()?.items ?? []; track incident.id) {
             <li>
-              <a [routerLink]="['/incidents', incident.incidentId]">{{ incident.title }}</a>
-              <span class="related-incident-meta">{{ incident.incidentId }} · {{ incident.environment }}</span>
-              <span [class]="'severity-pill severity-pill--' + incident.severity.toLowerCase()">{{ incident.severity }}</span>
-              <time [attr.datetime]="incident.updatedAt">{{ incident.updatedAt | date: 'short' }}</time>
+              <a [routerLink]="['/incidents', incident.id]">{{ incident.summary }}</a>
+              <span class="related-incident-meta">{{ incident.id }} · {{ incident.environment }} · {{ incident.type.replaceAll('_', ' ') }}</span>
+              <span class="incident-status-pill" [class.incident-status-pill--closed]="incident.status === 'CLOSED'">{{ incident.status }}</span>
+              <time [attr.datetime]="incident.openedAt">{{ incident.openedAt | date: 'short' }}</time>
             </li>
           }
         </ul>

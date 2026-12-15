@@ -20,13 +20,8 @@ export const routes: Routes = [
         path: 'incidents',
         pathMatch: 'full',
         canActivate: [mockCapabilityGuard],
-        loadComponent: () => import('./shared/feature-placeholder/feature-placeholder').then((module) => module.FeaturePlaceholderPage),
-        data: {
-          requiredCapability: 'incidents:read',
-          title: 'Incidents',
-          description: 'The incident queue will bring detection, severity, ownership, and lifecycle into one triage view.',
-          roadmapPhase: 'Phase 3',
-        },
+        loadComponent: () => import('./features/incidents/incident-list/incident-list').then((module) => module.IncidentListPage),
+        data: { requiredCapability: 'incidents:read' },
       },
       {
         path: 'incidents/:incidentId',

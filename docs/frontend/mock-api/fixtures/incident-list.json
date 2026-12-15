@@ -1,33 +1,29 @@
 {
   "items": [
     {
-      "incidentId": "inc-2026-1042",
-      "title": "Elevated checkout latency after deployment",
-      "severity": "HIGH",
-      "status": "AWAITING_APPROVAL",
+      "id": "inc-2026-1042",
       "application": "checkout-api",
       "applicationId": "5446359e-cfa7-4085-8982-aeead884a976",
       "environment": "production",
-      "createdAt": "2026-11-20T09:04:12Z",
-      "updatedAt": "2026-11-20T09:27:40Z",
-      "investigationStatus": "COMPLETED"
+      "type": "ERROR_SPIKE",
+      "status": "OPEN",
+      "openedAt": "2026-11-20T09:04:12Z",
+      "eventCount": 3,
+      "summary": "Elevated checkout latency after deployment"
     },
     {
-      "incidentId": "inc-2026-1038",
-      "title": "Intermittent inventory service errors",
-      "severity": "MEDIUM",
-      "status": "INVESTIGATING",
+      "id": "inc-2026-1038",
       "application": "inventory-api",
       "applicationId": "82a74be7-f22f-4a72-95e4-87f67dbe9f1a",
       "environment": "production",
-      "createdAt": "2026-11-20T08:48:02Z",
-      "updatedAt": "2026-11-20T09:22:10Z",
-      "investigationStatus": "RUNNING"
+      "type": "ERROR_SPIKE",
+      "status": "CLOSED",
+      "openedAt": "2026-11-20T08:48:02Z",
+      "eventCount": 8,
+      "summary": "Intermittent inventory service errors"
     }
   ],
-  "page": {
-    "limit": 25,
-    "hasMore": true,
-    "nextCursor": "eyJvZmZzZXQiOjI1fQ=="
-  }
+  "page": 0,
+  "size": 20,
+  "total": 2
 }

@@ -29,16 +29,16 @@ export interface DashboardSummary {
 
 export interface IncidentPage {
   items: Array<{
-    incidentId: string;
-    title: string;
-    severity: string;
-    status: string;
+    id: string;
     application: string;
-    applicationId: string;
     environment: string;
-    createdAt: string;
-    updatedAt: string;
-    investigationStatus: string | null;
+    type: string;
+    status: string;
+    openedAt: string;
+    eventCount: number;
+    summary: string;
   }>;
-  page: { limit: number; hasMore: boolean; nextCursor: string | null };
+  page: number;
+  size: number;
+  total: number;
 }
