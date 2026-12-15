@@ -17,7 +17,7 @@ interface EnvironmentDraft {
   azureOrganization: string; azureProject: string; azurePipelineIds: string; azureSecretRef: string;
   lokiUrl: string; lokiQuery: string; lokiSecretRef: string;
   prometheusUrl: string; prometheusQuery: string; prometheusSecretRef: string;
-  runbookUrls: string; emailTarget: string; teamsTarget: string; enabled: boolean;
+  emailTarget: string; teamsTarget: string; enabled: boolean;
 }
 
 const emptyEnvironmentDraft = (): EnvironmentDraft => ({
@@ -25,7 +25,7 @@ const emptyEnvironmentDraft = (): EnvironmentDraft => ({
   metricName: 'logback.events', anomalyTag: 'level:error', errorThreshold: 3, windowSeconds: 120,
   splunkEnabled: false, githubEnabled: false, azureDevOpsEnabled: false, lokiEnabled: false, prometheusEnabled: false,
   splunkIndex: '', splunkSearchFilter: '', splunkSecretRef: '', githubRepo: '', githubSecretRef: '',
-  azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '', runbookUrls: '',
+  azureOrganization: '', azureProject: '', azurePipelineIds: '', azureSecretRef: '',
   lokiUrl: '', lokiQuery: '', lokiSecretRef: '', prometheusUrl: '', prometheusQuery: '', prometheusSecretRef: '',
   emailTarget: '', teamsTarget: '', enabled: true,
 });
@@ -118,7 +118,6 @@ export class ApplicationListPage {
     name: '',
     description: '',
     ownerTeam: '',
-    runbookUrl: '',
     criticality: 'MEDIUM',
   });
   protected readonly applicationForm = form(this.applicationModel, (schema) => {
@@ -131,10 +130,6 @@ export class ApplicationListPage {
     maxLength(schema.description, 500, { message: 'Description must be 500 characters or fewer.' });
     required(schema.ownerTeam, { message: 'Owner team is required.' });
     maxLength(schema.ownerTeam, 120, { message: 'Owner team must be 120 characters or fewer.' });
-    required(schema.runbookUrl, { message: 'Runbook URL is required.' });
-    pattern(schema.runbookUrl, /^https?:\/\/[^\s]+$/i, {
-      message: 'Enter a valid HTTP or HTTPS URL.',
-    });
   });
 
   protected readonly filteredApplications = computed(() => {
@@ -176,7 +171,7 @@ export class ApplicationListPage {
     this.saveNotice.set('');
     this.registrationResult.set(null);
     this.registrationValidation.set(null);
-    this.applicationModel.set({ name: '', description: '', ownerTeam: '', runbookUrl: '', criticality: 'MEDIUM' });
+    this.applicationModel.set({ name: '', description: '', ownerTeam: '', criticality: 'MEDIUM' });
     this.registrationEnvironments.set([]);
     this.formOpen.set(true);
   }
@@ -188,7 +183,7 @@ export class ApplicationListPage {
     this.registrationResult.set(null);
     this.registrationValidation.set(null);
     this.registrationEnvironments.set([]);
-    this.applicationModel.set({ name: application.name, description: application.description, ownerTeam: application.ownerTeam, runbookUrl: application.runbookUrl, criticality: application.criticality === 'HIGH' || application.criticality === 'CRITICAL' ? 'HIGH' : 'MEDIUM' });
+    this.applicationModel.set({ name: application.name, description: application.description, ownerTeam: application.ownerTeam, criticality: application.criticality === 'HIGH' || application.criticality === 'CRITICAL' ? 'HIGH' : 'MEDIUM' });
     this.loadingRegistration.set(true);
     this.registrationLoadFailed.set(false);
     this.formError.set('Loading complete registration…');
@@ -267,7 +262,7 @@ export class ApplicationListPage {
     const input = this.applicationModel();
     return {
       id: 'application-registration-draft', name: input.name.trim() || 'New application',
-      description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
+      description: input.description, ownerTeam: input.ownerTeam,
       environments: [], createdAt: '', criticality: 'STANDARD', healthStatus: 'UNAVAILABLE',
       monitoring: 'ACTIVE',
       environmentIds: [], openIncidentCount: 0, lastTelemetryAt: null, latestDeployment: null,
@@ -365,7 +360,6 @@ export class ApplicationListPage {
       azurePipelineIds: azureDevOps?.pipelineIds.join(', ') ?? '', azureSecretRef: azureDevOps?.secretRef ?? '',
       lokiUrl: loki?.url ?? '', lokiQuery: loki?.query ?? '', lokiSecretRef: loki?.secretRef ?? '',
       prometheusUrl: prometheus?.url ?? '', prometheusQuery: prometheus?.query ?? '', prometheusSecretRef: prometheus?.secretRef ?? '',
-      runbookUrls: environment.knowledge.runbookUrls.join('\n'),
       emailTarget: channels.find((channel) => channel.type === 'EMAIL')?.target ?? '',
       teamsTarget: channels.find((channel) => channel.type === 'TEAMS')?.target ?? '', enabled: environment.enabled,
     };
@@ -420,7 +414,7 @@ export class ApplicationListPage {
         ...(draft.lokiEnabled ? { loki: { url: draft.lokiUrl.trim(), query: draft.lokiQuery.trim(), secretRef: draft.lokiSecretRef.trim() } } : {}),
         ...(draft.prometheusEnabled ? { prometheus: { url: draft.prometheusUrl.trim(), query: draft.prometheusQuery.trim(), secretRef: draft.prometheusSecretRef.trim() } } : {}),
       },
-      knowledge: { runbookUrls: splitValues(draft.runbookUrls) }, notifications: { channels }, enabled: draft.enabled,
+      notifications: { channels }, enabled: draft.enabled,
     };
   }
 

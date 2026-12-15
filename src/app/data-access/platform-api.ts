@@ -49,7 +49,7 @@ export class PlatformApi {
   createRegistration(input: ApplicationCreateInput, roleId: string): Promise<ApplicationRegistrationResponse> {
     return firstValueFrom(
       this.http.post<ApplicationRegistrationResponse>(`${MOCK_API_BASE_URL}/registrations`, {
-        application: { name: input.name, description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl, criticality: input.criticality },
+        application: { name: input.name, description: input.description, ownerTeam: input.ownerTeam, criticality: input.criticality },
         environments: input.environments,
       }, {
         headers: { 'X-Mock-Role': roleId },

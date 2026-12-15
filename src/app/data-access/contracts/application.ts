@@ -5,7 +5,6 @@ export interface ApplicationSummary {
   name: string;
   description: string;
   ownerTeam: string;
-  runbookUrl: string;
   environments: ApplicationEnvironment[];
   createdAt: string;
   criticality: 'CRITICAL' | 'HIGH' | 'STANDARD';
@@ -27,7 +26,6 @@ export interface ApplicationWriteInput {
   name: string;
   description: string;
   ownerTeam: string;
-  runbookUrl: string;
   criticality: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
@@ -46,7 +44,6 @@ export interface ApplicationEnvironment {
     loki?: { url: string; query: string; secretRef: string };
     prometheus?: { url: string; query: string; secretRef: string };
   };
-  knowledge: { runbookUrls: string[] };
   notifications: { channels: Array<{ type: 'EMAIL' | 'TEAMS'; target: string }> };
   enabled: boolean;
 }

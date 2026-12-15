@@ -92,7 +92,7 @@ function applyApplicationWriteRole(request, response) {
 }
 
 function validateApplicationInput(body, response, includeEnvironments = false) {
-  const allowedFields = new Set(['name', 'description', 'ownerTeam', 'runbookUrl']);
+  const allowedFields = new Set(['name', 'description', 'ownerTeam']);
   if (includeEnvironments) allowedFields.add('environments');
   const fieldErrors = [];
 
@@ -107,7 +107,7 @@ function validateApplicationInput(body, response, includeEnvironments = false) {
     }
   }
 
-  const { name, description, ownerTeam, runbookUrl } = body;
+  const { name, description, ownerTeam } = body;
   if (typeof name !== 'string' || name.trim().length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name.trim())) {
     fieldErrors.push({ field: 'name', code: 'INVALID_NAME', message: 'Use a name of 100 characters or fewer with lowercase letters, numbers, and single hyphens.' });
   }
@@ -117,13 +117,6 @@ function validateApplicationInput(body, response, includeEnvironments = false) {
   if (typeof ownerTeam !== 'string' || ownerTeam.trim().length === 0 || ownerTeam.length > 120) {
     fieldErrors.push({ field: 'ownerTeam', code: 'INVALID_OWNER_TEAM', message: 'Owner team is required and must be 120 characters or fewer.' });
   }
-  try {
-    const url = new URL(runbookUrl);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid scheme');
-  } catch {
-    fieldErrors.push({ field: 'runbookUrl', code: 'INVALID_RUNBOOK_URL', message: 'Enter a valid HTTP or HTTPS runbook URL.' });
-  }
-
   if (includeEnvironments && body.environments !== undefined && (!Array.isArray(body.environments) || body.environments.length > 30)) {
     fieldErrors.push({ field: 'environments', code: 'INVALID_ENVIRONMENTS', message: 'Provide up to 30 environment configurations.' });
   }
@@ -142,7 +135,6 @@ function validateApplicationInput(body, response, includeEnvironments = false) {
     name: name.trim(),
     description: description.trim(),
     ownerTeam: ownerTeam.trim(),
-    runbookUrl: runbookUrl.trim(),
   };
   if (!includeEnvironments) return normalized;
 
@@ -168,7 +160,7 @@ function validateEnvironmentInput(body, response) {
     sendError(response, 400, 'INVALID_BODY', 'Request body must be a JSON object.');
     return null;
   }
-  const allowedFields = new Set(['name', 'baseUrl', 'healthPath', 'metricsPath', 'springBootAdminName', 'anomaly', 'sources', 'knowledge', 'notifications', 'enabled']);
+  const allowedFields = new Set(['name', 'baseUrl', 'healthPath', 'metricsPath', 'springBootAdminName', 'anomaly', 'sources', 'notifications', 'enabled']);
   for (const field of Object.keys(body)) {
     if (!allowedFields.has(field)) fieldErrors.push({ field, code: 'READ_ONLY_OR_UNKNOWN_FIELD', message: `${field} cannot be supplied.` });
   }
@@ -231,9 +223,6 @@ function validateEnvironmentInput(body, response) {
   if (sources?.azureDevOps && (!Array.isArray(sources.azureDevOps.pipelineIds) || sources.azureDevOps.pipelineIds.some((id) => !Number.isInteger(id) || id < 0))) {
     fieldErrors.push({ field: 'sources.azureDevOps.pipelineIds', code: 'INVALID_PIPELINES', message: 'Pipeline IDs must be non-negative integers.' });
   }
-  if (!body.knowledge || !Array.isArray(body.knowledge.runbookUrls) || body.knowledge.runbookUrls.some((url) => typeof url !== 'string')) {
-    fieldErrors.push({ field: 'knowledge.runbookUrls', code: 'INVALID_RUNBOOKS', message: 'Runbook URLs must be provided as a list of strings.' });
-  }
   const validChannelTypes = new Set(['EMAIL', 'TEAMS']);
   if (!body.notifications || !Array.isArray(body.notifications.channels) || body.notifications.channels.some((channel) => !channel || typeof channel !== 'object' || !validChannelTypes.has(channel.type) || typeof channel.target !== 'string' || !channel.target.trim())) {
     fieldErrors.push({ field: 'notifications.channels', code: 'INVALID_CHANNELS', message: 'Notification channels require EMAIL or TEAMS and a target.' });
@@ -256,7 +245,6 @@ function validateEnvironmentInput(body, response) {
       if (source === 'azureDevOps') return [source, { organization: config.organization.trim(), project: config.project.trim(), pipelineIds: config.pipelineIds, secretRef: config.secretRef.trim() }];
       return [source, { url: config.url.trim(), query: config.query.trim(), secretRef: config.secretRef.trim() }];
     })),
-    knowledge: { runbookUrls: body.knowledge.runbookUrls.map((url) => url.trim()) },
     notifications: { channels: body.notifications.channels.map((channel) => ({ type: channel.type, target: channel.target.trim() })) },
     enabled: body.enabled,
   };
@@ -368,11 +356,11 @@ function registrationInput(body, response) {
 }
 
 function registrationView(application) {
-  const { id, name, description, ownerTeam, runbookUrl, criticality, registryCriticality, environments, monitoring, createdAt, updatedAt } = application;
+  const { id, name, description, ownerTeam, criticality, registryCriticality, environments, monitoring, createdAt, updatedAt } = application;
   return {
     applicationId: id,
     application: {
-      name, description, ownerTeam, runbookUrl,
+      name, description, ownerTeam,
       criticality: registryCriticality ?? (criticality === 'CRITICAL' || criticality === 'HIGH' ? 'HIGH' : 'MEDIUM'),
     },
     environments: environments.map(({ environmentId, ...environment }) => ({ id: environmentId, ...clone(environment) })),
@@ -411,7 +399,7 @@ async function createRegistration(request, response) {
   if (hasDuplicateApplicationName(input.name)) return sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
   const now = new Date().toISOString();
   const application = {
-    id: randomUUID(), name: input.name, description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
+    id: randomUUID(), name: input.name, description: input.description, ownerTeam: input.ownerTeam,
     criticality: input.criticality === 'HIGH' ? 'HIGH' : 'STANDARD', registryCriticality: input.criticality, healthStatus: 'UNAVAILABLE', monitoring: 'ACTIVE',
     createdAt: now, updatedAt: now,
     environments: input.environments.map((environment) => ({ environmentId: randomUUID(), ...environment })),
@@ -439,10 +427,11 @@ async function updateRegistration(request, response, applicationId) {
   if (hasDuplicateApplicationName(input.name, applicationId)) return sendError(response, 409, 'APPLICATION_NAME_EXISTS', 'An application with this name is already registered.');
   const oldByName = new Map(current.environments.map((environment) => [environment.name.toLowerCase(), environment.environmentId]));
   const updated = {
-    ...current, name: input.name, description: input.description, ownerTeam: input.ownerTeam, runbookUrl: input.runbookUrl,
+    ...current, name: input.name, description: input.description, ownerTeam: input.ownerTeam,
     criticality: input.criticality === 'HIGH' ? 'HIGH' : 'STANDARD', registryCriticality: input.criticality, updatedAt: new Date().toISOString(),
     environments: input.environments.map((environment) => ({ environmentId: oldByName.get(environment.name.toLowerCase()) ?? randomUUID(), ...environment })),
   };
+  delete updated.runbookUrl;
   updated.environmentIds = [...new Set(updated.environments.map((environment) => environmentKey(environment.name)))];
   applicationsById.set(applicationId, updated);
   sendJson(response, 200, registrationView(updated));
@@ -603,7 +592,7 @@ function listIncidents(url) {
 function listApplications(url) {
   const fixture = {
     generatedAt: new Date().toISOString(),
-    items: clone([...applicationsById.values()].map(({ registryCriticality: _registryCriticality, updatedAt: _updatedAt, ...application }) => application)),
+    items: clone([...applicationsById.values()].map(({ registryCriticality: _registryCriticality, updatedAt: _updatedAt, runbookUrl: _runbookUrl, ...application }) => application)),
   };
   const status = url.searchParams.get('status');
   const environmentId = url.searchParams.get('environment');
@@ -661,7 +650,7 @@ function getApplicationDetail(applicationId) {
       updatedAt,
     }));
 
-  const { registryCriticality: _registryCriticality, ...summary } = clone(application);
+  const { registryCriticality: _registryCriticality, runbookUrl: _runbookUrl, ...summary } = clone(application);
   return { ...summary, environmentSummaries, relatedIncidents };
 }
 

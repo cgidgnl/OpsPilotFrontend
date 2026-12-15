@@ -100,7 +100,6 @@ The form submits application metadata and at least one environment. The API gene
     "name": "loans-service",
     "description": "Loan origination API",
     "ownerTeam": "lending",
-    "runbookUrl": "https://wiki.example.com/runbooks/loans",
     "criticality": "MEDIUM"
   },
   "environments": [{ "name": "prod", "baseUrl": "https://loans.example.com" }]

@@ -6,7 +6,6 @@
       "name": "checkout-api",
       "description": "Processes cart checkout, payment authorization, and order creation.",
       "ownerTeam": "Commerce Platform",
-      "runbookUrl": "https://wiki.example.com/runbooks/checkout",
       "createdAt": "2026-11-10T10:15:00.000000Z",
       "criticality": "CRITICAL",
       "healthStatus": "DEGRADED",
@@ -57,11 +56,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/checkout"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -109,11 +103,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/checkout"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -135,7 +124,6 @@
       "name": "inventory-api",
       "description": "Provides stock availability and reservation services.",
       "ownerTeam": "Supply Systems",
-      "runbookUrl": "https://wiki.example.com/runbooks/inventory",
       "createdAt": "2026-10-21T08:40:00.000000Z",
       "criticality": "HIGH",
       "healthStatus": "DEGRADED",
@@ -187,11 +175,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/inventory"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -238,11 +221,6 @@
               ],
               "secretRef": "vault:azdo-readonly"
             }
-          },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/inventory"
-            ]
           },
           "notifications": {
             "channels": [
@@ -291,11 +269,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/inventory"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -317,7 +290,6 @@
       "name": "identity-service",
       "description": "Authenticates users and issues service access tokens.",
       "ownerTeam": "Core Services",
-      "runbookUrl": "https://wiki.example.com/runbooks/identity",
       "createdAt": "2026-09-15T12:30:00.000000Z",
       "criticality": "CRITICAL",
       "healthStatus": "HEALTHY",
@@ -368,11 +340,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/identity"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -420,11 +387,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/identity"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -446,7 +408,6 @@
       "name": "catalog-api",
       "description": "Serves product catalog, pricing, and availability metadata.",
       "ownerTeam": "Commerce Platform",
-      "runbookUrl": "https://wiki.example.com/runbooks/catalog",
       "createdAt": "2026-09-03T07:20:00.000000Z",
       "criticality": "STANDARD",
       "healthStatus": "HEALTHY",
@@ -497,11 +458,6 @@
               "secretRef": "vault:azdo-readonly"
             }
           },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/catalog"
-            ]
-          },
           "notifications": {
             "channels": [
               {
@@ -548,11 +504,6 @@
               ],
               "secretRef": "vault:azdo-readonly"
             }
-          },
-          "knowledge": {
-            "runbookUrls": [
-              "https://wiki.example.com/runbooks/catalog"
-            ]
           },
           "notifications": {
             "channels": [

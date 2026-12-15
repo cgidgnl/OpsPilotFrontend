@@ -3,7 +3,6 @@
   "name": "checkout-api",
   "description": "Processes cart checkout, payment authorization, and order creation.",
   "ownerTeam": "Commerce Platform",
-  "runbookUrl": "https://wiki.example.com/runbooks/checkout",
   "createdAt": "2026-11-10T10:15:00.000000Z",
   "criticality": "CRITICAL",
   "healthStatus": "DEGRADED",
@@ -54,11 +53,6 @@
           "secretRef": "vault:azdo-readonly"
         }
       },
-      "knowledge": {
-        "runbookUrls": [
-          "https://wiki.example.com/runbooks/checkout"
-        ]
-      },
       "notifications": {
         "channels": [
           {
@@ -105,11 +99,6 @@
           ],
           "secretRef": "vault:azdo-readonly"
         }
-      },
-      "knowledge": {
-        "runbookUrls": [
-          "https://wiki.example.com/runbooks/checkout"
-        ]
       },
       "notifications": {
         "channels": [

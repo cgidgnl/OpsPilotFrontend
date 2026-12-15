@@ -81,13 +81,6 @@
           }
         </label>
         <label>
-          <span>Runbook URL</span>
-          <input type="url" autocomplete="url" placeholder="https://wiki.example.com/runbooks/loans" [formField]="applicationForm.runbookUrl" />
-          @if (applicationForm.runbookUrl().touched() && applicationForm.runbookUrl().invalid()) {
-            <small class="field-error">{{ applicationForm.runbookUrl().errors()[0]?.message }}</small>
-          }
-        </label>
-        <label>
           <span>Criticality</span>
           <select [formField]="applicationForm.criticality">
             <option value="LOW">Low</option>
@@ -99,7 +92,7 @@
         @if (!editing()) {
           <section class="registration-environments" aria-labelledby="registration-environments-title">
             <div class="registration-environments-heading">
-              <div><h3 id="registration-environments-title">Environments</h3><p>Configure deployment endpoints, anomaly detection, data sources, runbooks, and notifications.</p></div>
+              <div><h3 id="registration-environments-title">Environments</h3><p>Configure deployment endpoints, anomaly detection, data sources, and notifications.</p></div>
               <button class="secondary-action" type="button" (click)="openRegistrationEnvironmentForm()">Add</button>
             </div>
             @if (registrationEnvironments().length === 0) {
@@ -253,9 +246,8 @@
               <p class="environment-security-note">Use secret references only. Secret values are never stored or shown in the browser.</p>
             </section>
             <section class="environment-form-section">
-              <h3>Knowledge and notifications</h3>
+              <h3>Notifications</h3>
               <div class="environment-form-grid">
-                <label class="environment-wide"><span>Runbook URLs (one per line)</span><textarea rows="3" placeholder="https://wiki.example/runbooks/orders" [formField]="environmentForm.runbookUrls"></textarea></label>
                 <label><span>Email notification target</span><input type="email" placeholder="orders-team@example.com" [formField]="environmentForm.emailTarget" /></label>
                 <label><span>Teams notification target</span><input type="text" placeholder="orders-oncall" [formField]="environmentForm.teamsTarget" /></label>
               </div>
@@ -355,7 +347,7 @@
                 </td>
                 @if (canManageApplications()) {
                   <td class="row-actions">
-                    <button class="table-action" type="button" (click)="openEnvironments(application)">Environments ({{ application.environments.length }})</button>
+                    <button class="table-action" type="button" (click)="openEnvironments(application)">Environments</button>
                     <button class="table-action" type="button" (click)="openEditForm(application)">Edit</button>
                     <button class="table-action" type="button" [disabled]="testingSource() === 'status:' + application.id" (click)="toggleMonitoring(application)">{{ application.monitoring === 'PAUSED' ? 'Resume' : 'Pause' }}</button>
                     <button class="table-action table-action--danger" type="button" [disabled]="deleting()" (click)="requestDelete(application)">Delete</button>
