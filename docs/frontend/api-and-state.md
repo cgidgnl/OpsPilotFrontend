@@ -1,67 +1,68 @@
 # API and UI state contracts
 
-This document lists the frontend data needs to agree with the backend. The [P0 mock API contract](./mock-api/README.md) now provides a concrete provisional shape for the overview, incident queue/detail, and decision flow. Endpoint names, fields, enums, and transport in that mock contract are frontend proposals until the backend confirms them.
+This document records the browser-facing API boundary against the Dec 1, 2026 service proposal and the current local mock. The proposal is a draft; endpoint coverage in the mock is not proof of backend implementation. See [service design alignment and status](./service-design-alignment.md).
 
-## Frontend read models to agree
+## Browser API operations
 
-| View | Data needed by the frontend |
-| --- | --- |
-| Overview | Platform/source health, incident counts by state/severity, recent deployments, freshness timestamps |
-| Incident queue | Incident ID, summary, severity, status, application/environment, created/updated times, investigation state, pagination/filter metadata |
-| Incident detail | Lifecycle events, related deployments, affected application/environment, evidence references, investigation status |
-| Evidence | Source type, source identity, time range, observed time, freshness, payload/summary, link or drill-down capability |
-| Investigation | Summary, confidence/uncertainty, findings, evidence references, generation/update time |
-| Recommendation | Proposed action, rationale, risk, policy checks, required approval, status, execution outcome if any |
-| Applications | Identity, environment, health, configured sources, freshness, related incident references |
-| Integrations | Source type, connection/ingestion state, last successful check, non-secret configuration summary, validation detail |
-| Audit and feedback | Actor, decision/event, timestamp, outcome, feedback status and association to incident/investigation |
+The frontend calls public REST endpoints only. Proposal endpoints that accept SBA/Azure events and internal Spring events are backend integration points and must not be called by the browser.
 
-The UI should not infer severity, confidence, policy approval, or action completion from free text. These should arrive as structured backend values.
+| User flow | Method and path | Proposal / POC behavior |
+| --- | --- | --- |
+| List applications | `GET /api/applications` | Implemented in mock and UI; proposal item 7. |
+| Register application | `POST /api/registrations` | Mock/UI supports app plus one Production environment; proposal item 1 allows broader configuration. |
+| Validate registration | `POST /api/registrations/validate` | Mock dry run; saves nothing; proposal item 2. |
+| Read registration | `GET /api/registrations/{appId}` | Mock/UI uses full config to populate edit form; proposal item 3. |
+| Update registration | `PUT /api/registrations/{appId}` | Mock/UI supports replacement while preserving generated ID; proposal item 4. |
+| Pause/resume monitoring | `PATCH /api/applications/{appId}/status` | Mock endpoint; proposal item 5. |
+| Re-test a connection | `POST /api/applications/{appId}/environments/{envId}/test/{source}` | Mock supports health, Splunk, GitHub, Azure DevOps; proposal item 6. |
+| Read application/detail | `GET /api/applications/{appId}` | Mock/UI includes production environment and related incidents. |
+| Incident queue | `GET /api/incidents?status=&application=&page=&size=` | Mock/UI supports filtering and paging; proposal item 10. |
+| Incident detail | `GET /api/incidents/{id}` | Mock/UI displays incident state and processing stage; proposal item 11. |
+| Investigation | `GET /api/incidents/{id}/investigation` | Mock/UI displays structured report, evidence references, recommendation, and unknowns; proposal item 12. |
+| Decision | `POST /api/incidents/{id}/decision` | Mock/UI records `ACCEPTED`, `REJECTED`, or `NEEDS_MORE_INFO`; proposal item 13. It never executes a remediation. |
+| Audit | `GET /api/incidents/{id}/audit` | Mock/UI displays notification and decision records; proposal item 14. |
 
-## Mutations and authority
+Development API origin is `http://127.0.0.1:4301/api`; production uses `/api` by default. The mock also accepts legacy `/api/v1` paths for existing clients. The OpenAPI document describes mock endpoints and may contain paths not intended as the final backend contract.
 
-For configuration and approval operations, agree on:
+## Proposal incident states
 
-- Which roles may submit each operation.
-- Whether the operation is synchronous or returns a pending job/action identifier.
-- How validation errors map to fields and how general service errors are represented.
-- How idempotency and duplicate submission are handled.
-- Which response is authoritative and how the UI learns the final result.
-- What audit event is created and how it becomes visible in the timeline.
+Keep the proposal's independent dimensions distinct:
 
-Approval in the browser is a user request. The backend must re-check authorization and policy and remain responsible for executing or rejecting any action.
+- **Incident status:** `OPEN` or `CLOSED`.
+- **Processing stage:** `DETECTED`, `COLLECTING`, `INDEXING`, `INVESTIGATING`, `AWAITING_REVIEW`, or `DECIDED`.
+- **Investigation status:** `NOT_STARTED`, `RUNNING`, or `COMPLETED` in the proposed public response.
+- **Decision:** `ACCEPTED`, `REJECTED`, or `NEEDS_MORE_INFO`. Accepted/rejected are final in the proposal; a second final decision returns `409`. Needs-more-info can return for further review.
+- **Registration connection checks:** per source `OK` or a failure detail such as `FAILED: repository not found`.
+- **Monitoring status:** active/enabled versus paused/disabled, separate from incident status.
 
-## Live updates
+Do not treat an incident processing stage as its lifecycle status. Do not imply that a recommendation or decision executes an action: the proposal requires human review and manual execution, and automatic action execution is out of scope.
 
-Agree on one supported strategy for incident/action updates: polling, server-sent events, or WebSockets. The frontend should be able to show connection state, last refresh time, and stale data; it should refetch authoritative data after reconnect or a user action. Do not assume a transport until the backend confirms it.
+## Error behavior
 
-## Common UI request-state model
+The proposal recommends `{ "code": "...", "message": "...", "details": ... }` with `400 VALIDATION_FAILED`, `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 NOT_FOUND`/`APPLICATION_NOT_REGISTERED`, `409 CONFLICT`, and `500 INTERNAL_ERROR` plus correlation ID. The local mock uses its own consistent error envelope. Production adapter mapping must be confirmed before integration; preserve field-level validation where supplied and show a useful retry path only for safe operations.
 
-Represent request state explicitly rather than treating every non-loaded state as empty:
+## Request and view states
 
-```text
-idle -> loading -> success(data)
-                 -> success(empty)
-                 -> partial(data, missing sources)
-                 -> stale(data, lastUpdated)
-                 -> error(retryable, message)
-                 -> forbidden
-```
-
-For mutations:
+Represent request state explicitly:
 
 ```text
-ready -> submitting -> accepted/pending -> completed(result)
-                    -> validationError(fields)
-                    -> forbidden
-                    -> failed(retryable, message)
+idle -> loading -> success(data) | success(empty) | partial(data, source failures)
+                 | stale(data, last updated) | forbidden | error(retryable, message)
 ```
 
-These are frontend presentation states. The actual server states and transitions must come from the API contract.
+For writes:
 
-## Environment and security notes
+```text
+ready -> submitting -> completed(result) | validationError(fields)
+                    | forbidden | conflict | failed(retryable, message)
+```
 
-- Configure the API origin per deployment environment; do not ship credentials in Angular assets.
-- Treat logs, traces, and incident evidence as potentially sensitive. Follow backend access decisions and avoid unnecessary client-side persistence.
-- Do not log tokens, credentials, or full sensitive evidence to the browser console.
-- Keep MCP access on the backend/external-agent boundary. The browser uses the application API.
+The server response is authoritative. Refresh affected reads after mutations; avoid optimistic incident/decision state changes that can misrepresent server outcomes.
+
+## Security and backend boundaries
+
+- Authentication and authorization are backend responsibilities. The local role picker and mock role header are testing conveniences only.
+- Browser source configuration stores secret references, never source credentials. The backend owns secret retrieval and read-only external-source access.
+- The proposal calls for PII masking before evidence storage/AI processing. The frontend must honor server redaction and must not persist sensitive evidence in browser storage.
+- The UI displays evidence links and source/time context. Evidence collection, anomaly detection, AI investigation, notification delivery, and audit persistence remain backend responsibilities.
+- Confirm pagination semantics, freshness/update strategy, CORS/session/CSRF rules, and error mapping before live integration.

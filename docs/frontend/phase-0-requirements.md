@@ -1,5 +1,7 @@
 # Phase 0 — Frontend requirements and readiness
 
+**Status:** Complete for mock-backed frontend development. This document records frontend requirements; it does not certify backend services. The Dec 1, 2026 service proposal is a draft. See [service design alignment/status](./service-design-alignment.md); production integration decisions remain open.
+
 ## Purpose
 
 Phase 0 records a recommended product and integration model so the frontend can build a coherent proof of concept without waiting for platform services. For the POC, documented roles, states, and mock API payloads are provisional defaults. Product, backend, and security approval is required before connecting to live APIs, real identity, protected evidence, or consequential actions.
@@ -20,13 +22,13 @@ Phase 0 covers requirements for the Angular frontend and its contracts with the 
 
 ## Recommended actors and permissions
 
-The frontend proposal is now captured in [Recommended roles and state model](./domain-model.md). It recommends four human personas—Platform admin, Operator, Engineer, Viewer—backed by capability-based permissions, with OIDC and a backend-provided capability profile for production. External AI agents/API clients are separate machine identities, not dashboard login roles. Product/backend/security owners must approve the matrix and scope rules before production integration. The current Angular role picker is a local-only preview using mock profiles.
+The local frontend uses four personas—Platform admin, Operator, Engineer, Viewer—backed by mock capabilities. External AI agents/API clients are separate machine identities, not dashboard login roles. Production identity and capability behavior require product/backend/security confirmation. The current Angular role picker is a local-only preview using mock profiles.
 
 The recommended separation keeps `recommendation:decide` as an explicit grant rather than an automatic privilege of administrator/operator roles. Backend authorization remains authoritative.
 
 ## Frontend requirements
 
-Priorities: **P0** defines the mock-backed MVP; **P1** is required before the phase that uses it; **P2** is a later enhancement unless product owners elevate it. Use the documented recommendations and fixtures for POC acceptance; owner approval in the criteria below is a production integration follow-up.
+Priorities: **P0** defines the mock-backed MVP; **P1** is required before the phase that uses it; **P2** is a later enhancement unless product owners elevate it. Use the proposal-aligned mock contract and fixtures for POC acceptance; owner approval remains a production integration follow-up.
 
 | ID | Priority | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
@@ -55,7 +57,7 @@ For the POC, use the recommended glossary and fixture states as mock data. Produ
 - Integration health and data coverage; define the difference between disconnected, degraded, delayed, unsupported, and healthy if applicable.
 - Audit event actor, operation, timestamp, result, and relationship to an incident/recommendation.
 
-Use backend enum values or a documented mapping for production. The mock UI uses explicit fixture values and does not infer states from summary text.
+For the current proposal, model incident `status` (`OPEN`/`CLOSED`) separately from processing `stage` (`DETECTED`, `COLLECTING`, `INDEXING`, `INVESTIGATING`, `AWAITING_REVIEW`, `DECIDED`), investigation status (`NOT_STARTED`, `RUNNING`, `COMPLETED`), and decision (`ACCEPTED`, `REJECTED`, `NEEDS_MORE_INFO`). The mock UI uses explicit fixture values and does not infer states from summary text. See [domain model](./domain-model.md).
 
 ## API and data contract requirements
 
@@ -114,7 +116,7 @@ The open items below are production integration follow-ups. They do not block th
 
 Use this table as a working production decision log. Assign named owners and target dates before replacing local mocks with platform services.
 
-| Decision | Owner | Needed by (production) | Blocks (production) |
+| Decision / proposal open item | Owner | Needed by (production) | Blocks (production) |
 | --- | --- | --- | --- |
 | Identity provider/session and capability profile endpoint | Product/backend/security; recommend OIDC with backend-managed session | Phase 1 | Production login and protected API calls |
 | Final role names and role-to-capability mapping | Product/backend/security; see recommended four-persona model | Phase 1 | Production authorization and role presentation |
@@ -126,10 +128,23 @@ Use this table as a working production decision log. Assign named owners and tar
 | Integration credential handling and editable fields | Backend/security; secrets are write-only from the browser | Phase 5 | Integration configuration |
 | Chat, notifications, audit, and feedback scope | Product | Phase 6 | Phase 6 prioritization |
 | Accessibility target and review method | Product/design | Phase 1 | UI acceptance approach |
+| Permission to embed production evidence; approved embedding model/vector store | Security/platform | Before Knowledge/Vector | Knowledge indexing |
+| Approved local LLM/model and operating constraints | Security/platform/AI | Before Investigation | Investigation generation |
+| Evidence retention period (proposal suggests 30 days) | Product/security | Before Evidence Collection | Retention and history expectations |
+| Whether Azure DevOps pipeline failure webhook opens incidents or supplies evidence only | Backend/product | Before Event Intake integration | Event source behavior |
+| SBA service identity/registration naming and acceptable five-minute detection delay | Platform/backend/product | Before live event integration | Trigger setup and freshness expectations |
 
 ## POC readiness
 
 The frontend POC can proceed using the recommended role/state model and local mock API. Review the behavior against fixtures and record product feedback as it becomes available. No external sign-off is required to build or demo the mock-backed frontend.
+
+## Proposal-specific contract notes
+
+- The Registry and incident browser endpoints are summarized in [API and UI state contracts](./api-and-state.md). The local OpenAPI/mock may include additional UI-specific endpoints.
+- Event Intake endpoints and Spring events are backend integration points; the Angular browser must not invoke them.
+- The proposal permits multiple environments and runbook URLs. The accepted frontend POC supports only Production and omits Runbook URL fields; resolve this delta before live registration integration.
+- The proposal excludes UI design, production sizing, and client security approval. It describes Registry and Incident Handling as partly built; the other backend capabilities are new/proposed in that draft.
+- Cross-cutting proposal requirements include read-only external access, secret references instead of secret values, PII masking before evidence storage/AI, evidence traceability, idempotent event consumers, and no automatic remediation execution.
 
 ## Production integration gate
 

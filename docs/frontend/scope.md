@@ -11,7 +11,7 @@ Give engineers and platform operators a clear way to monitor applications, triag
 - **Viewers:** inspect operational status and investigation output without changing configuration or approving actions.
 - **External AI agents:** interact through backend-provided interfaces such as MCP; they are not browser users of the MCP server.
 
-The final role names and permissions must be agreed with the product and backend teams.
+The role picker currently previews these personas locally; it is not production authentication. Production capability names and permissions require product/backend/security confirmation. See the [service design alignment/status](./service-design-alignment.md).
 
 ## Navigation proposal
 
@@ -20,10 +20,8 @@ The final role names and permissions must be agreed with the product and backend
 | Overview | See platform health, open incidents, and recent changes | `/overview` |
 | Incidents | Find and prioritize incidents | `/incidents` |
 | Incident detail | Understand evidence, investigation, and decisions | `/incidents/:incidentId` |
-| Applications | Browse and manage monitored applications plus per-application environment endpoint, incident, source, runbook, and notification settings | `/applications` |
-| Application detail | Review health, metric incident conditions, and related incidents | `/applications/:applicationId` |
-| Integrations | Check deployment, log, metrics, and tracing sources | `/integrations` |
-| Settings | Review thresholds, policies, and user preferences | `/settings` |
+| Applications | Browse and manage monitored applications and their Production environment, sources, notifications, and related incidents | `/applications` |
+| Application detail | Review registration, Production environment, connection checks, and related incidents | `/applications/:applicationId` |
 
 Route names are a starting proposal, not a backend API specification.
 
@@ -38,7 +36,15 @@ Route names are a starting proposal, not a backend API specification.
 
 ## Explicit frontend boundaries
 
-The frontend does not collect telemetry from applications, parse logs, calculate anomaly scores, deduplicate incidents, correlate deployments, run the AI investigation, decide policy, persist the audit record, or execute rollback/remediation. It requests and displays backend results and submits user intent through authorized application API operations. The backend remains authoritative for permissions, policy, and action execution.
+The frontend does not collect telemetry from applications, parse logs, calculate anomaly scores, deduplicate incidents, correlate deployments, run the AI investigation, decide policy, or persist the audit record. It requests and displays backend results and submits user intent through authorized application API operations. The backend remains authoritative for permissions and policy. Recommended remediation is manually performed by engineers; the proposal does not automate its execution.
+
+## Current POC boundary
+
+The frontend's implemented MVP is mock-backed: overview, registry/configuration, a single Production environment (`prod`), connection-check feedback, incident list/detail, investigation, decision, and audit. Registration and decision mutations are held in mock-server memory. The UI does not connect directly to SBA, Splunk, GitHub, Azure DevOps, Spring AI, or MCP.
+
+The service proposal allows multiple environments and includes runbook URLs. Those are not in the current frontend POC, which intentionally uses Production only and omits Runbook URL fields per the accepted UX scope. Treat this as a deliberate current frontend limitation that must be reconciled before the live Registry API is integrated.
+
+The proposal's seven backend modules (Registry, Event Intake, Anomaly Detection, Evidence Collection, Knowledge/Vector, Investigation, Notification/Approval) are not frontend components. Frontend status is tracked separately in the [roadmap](./roadmap.md).
 
 ## Suggested information hierarchy
 

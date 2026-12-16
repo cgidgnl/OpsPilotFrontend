@@ -1,6 +1,6 @@
 # OpsPilot AI frontend plan
 
-This folder contains the frontend scope and implementation plan for the OpsPilot AI proof of concept. It is based on the supplied system design and the Angular 22.3 app. Mock-backed screens are identified in the roadmap; the local POC does not define production backend behavior.
+This folder documents the OpsPilot AI Angular proof of concept and its alignment with the Dec 1, 2026 Service Design Proposal draft. The proposal describes a Spring Modulith backend; this repository implements the browser client and a local mock only. Backend proposal status must not be read as a claim that those services are implemented here.
 
 ## Documents
 
@@ -12,18 +12,19 @@ This folder contains the frontend scope and implementation plan for the OpsPilot
 - [User flows](./user-flows.md) — Mermaid diagrams for incident investigation and configuration.
 - [API and UI state contracts](./api-and-state.md) — frontend-facing data needs and loading/error behavior to agree with the backend.
 - [P0 mock API contract](./mock-api/README.md) — provisional OpenAPI contract and JSON fixtures for starting frontend work with mocked data.
+- [Service design alignment and status](./service-design-alignment.md) — proposal responsibilities, frontend endpoint coverage, implemented POC status, and backend dependencies.
 
 ## Current starting point
 
-The repository has an Angular 22.3 app with a local mock role-login flow, a responsive role-aware navigation shell, mock-backed overview and application registry, protected route placeholders, and shared page-state UI. Incident queue/detail and integration/configuration features remain planned; local role preview is not production authentication.
+The repository has an Angular 22.3 app with a local mock role-login flow, responsive role-aware navigation, overview and application registry/configuration, incident list and detail, investigation, decision, and audit views. These screens use the local mock API. The role preview is not production authentication, and the mock is not the proposed Spring Modulith backend.
 
 ## What to implement next
 
-Follow [Phase 3 in the roadmap](./roadmap.md#phase-3--incident-queue-and-lifecycle): build the mock-backed incident queue with filters, pagination, URL state, and an event timeline. Phase 0 decisions are POC working assumptions; product/backend/security approval is required only before production API, identity, evidence, or action integration.
+Follow the [roadmap](./roadmap.md) for remaining POC work and [service design alignment](./service-design-alignment.md) for backend dependencies. The main end-to-end frontend POC flow is implemented; next work should prioritize contract reconciliation and integration readiness rather than rebuilding completed incident screens.
 
 ## Planning assumptions
 
-- The backend owns collection and normalization of telemetry, incident detection and correlation, AI investigation, policy evaluation, audit persistence, and execution of approved actions.
+- The backend owns telemetry collection/normalization, incident detection/correlation, AI investigation, policy evaluation, audit persistence, and notification delivery. Recommendations require human review; the proposal does not automate remediation execution.
 - The frontend uses the platform's application API. External AI clients use the backend MCP interface; the browser does not connect to MCP directly.
 - Local Docker Compose and cloud deployments should use the same frontend behavior with environment-specific API configuration.
-- The detailed API shapes, identity provider, live-update transport, and role model remain decisions to confirm with the backend/product owners.
+- The proposal is still a draft. Production auth, API error/schema details, evidence controls, retention, update transport, model approval, and backend service implementation require owner confirmation.

@@ -4,8 +4,11 @@ info:
   version: 0.7.0-draft
   description: >-
     Provisional frontend POC contract for overview, applications, environments,
-    incident triage, incident detail, and human decision submission. This draft
-    is not a confirmed backend API.
+    incident triage, incident detail, investigation, audit, and human decision
+    submission. Aligned where possible with the Dec 1, 2026 OpsPilot service
+    design proposal draft; this remains a local mock contract, not a confirmed
+    backend API. The POC supports one Production environment and omits runbook
+    URL fields by accepted frontend scope.
 servers:
   - url: /api
     description: Production API prefix; the local mock also accepts this prefix.

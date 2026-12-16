@@ -1,8 +1,8 @@
 # Frontend architecture
 
-## Starting point
+## Current frontend
 
-The app is scaffolded with Angular 22.3, standalone components, Angular Router, strict TypeScript settings, and the CLI's current file naming convention. The current root view is still the Angular welcome template. The proposal below grows that scaffold without moving backend responsibilities into the browser.
+The Angular 22.3 app uses standalone components, Angular Router, strict TypeScript, feature areas, and typed data-access services. It has mock-backed overview, application registration/configuration, incident queue and detail, investigation, decision, and audit experiences. Theme, role-preview, and route behavior are frontend-only. See the [service design alignment/status](./service-design-alignment.md) for what is implemented and what remains a backend dependency.
 
 ## Proposed feature organization
 
@@ -14,10 +14,8 @@ src/app/
   shared/               # reusable status, severity, table, empty/loading, evidence UI
   features/
     overview/
-    incidents/          # queue and incident detail
-    applications/
-    integrations/
-    settings/
+    incidents/          # queue, detail, investigation, decision, audit
+    applications/       # registry and production environment configuration
   data-access/           # typed API clients and transport adapters
   app.routes.ts
 ```
@@ -38,7 +36,11 @@ The shell should provide the primary navigation, current environment/workspace c
 
 ## API and deployment boundary
 
-Use a configurable API base URL so the same build can target the local Docker Compose backend or a cloud environment. Do not embed credentials or backend secrets in browser assets. The browser should call the platform's authenticated application API; MCP remains a backend-facing interface for external agents.
+Use a configurable API base URL so the same build can target the local mock or a deployed platform API. Development targets `http://127.0.0.1:4301/api`; production defaults to relative `/api`. The browser calls the platform's application API; MCP remains a backend-facing interface for external agents. Do not embed credentials or backend secrets in browser assets.
+
+The service proposal places Registry, Event Intake, Anomaly Detection, Evidence Collection, Knowledge/Vector, Investigation, and Notification/Approval inside one Spring Modulith application. Those are backend modules, not Angular feature modules. Spring events and external-source adapters are backend concerns. The browser consumes public REST endpoints and must not call Spring events, SBA, Splunk, GitHub, Azure DevOps, or an LLM directly.
+
+The current frontend POC intentionally edits a single Production environment (`name: "prod"`) and omits the proposal's Runbook URL fields per the accepted UI scope. The service proposal allows multiple environments and runbooks; treat those as a future contract expansion requiring product/frontend review, not as current UI behavior.
 
 For incident updates, first agree on polling, server-sent events, or WebSockets with the backend. Keep transport details behind a frontend adapter so screens can handle reconnects and stale data consistently.
 
@@ -49,7 +51,7 @@ For incident updates, first agree on polling, server-sent events, or WebSockets 
 - Provide keyboard access, visible focus, labeled controls, and accessible status announcements.
 - Give evidence source, time range, and last-updated time a consistent presentation.
 - Treat destructive or consequential actions as explicit, permission-aware flows with pending, success, failure, and audit-visible outcomes.
-- Avoid showing a recommendation as an executed action; distinguish suggestion, approval, execution, and result states.
+- Avoid showing a recommendation as an executed action; distinguish suggested action, human decision, and the audit result. Recommended remediation is manual in the proposal.
 
 ## Typography and component-library recommendation
 

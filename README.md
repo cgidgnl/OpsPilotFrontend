@@ -1,59 +1,36 @@
-# OpspilotFe
+# OpsPilot AI frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Angular 22.3 proof of concept for the OpsPilot AI operations dashboard. The frontend currently uses a local mock API for application registration/configuration and incident investigation/review. It is not the backend service described by the [Service Design Proposal draft](docs/frontend/service-design-alignment.md).
 
-## Development server
+## Run locally
 
-To start a local development server, run:
+Start the mock API in one terminal:
+
+```bash
+npm run mock:api
+```
+
+Start Angular in another terminal:
 
 ```bash
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open `http://localhost:4200/`. The development app targets `http://127.0.0.1:4301/api`; production defaults to relative `/api`. The mock is local-only, stores writes in memory, and resets them when restarted.
 
-## Code scaffolding
+## Frontend status
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Implemented against mock: overview, role-preview shell, application registry/configuration with one Production environment, connection-check feedback, incident list/detail, investigation, human decision, and audit views. The mock simulates responses; it does not connect to SBA or source systems, run AI, persist audit data, send notifications, or execute remediation. Recommended actions remain manual.
 
-```bash
-ng generate component component-name
-```
+The service proposal describes seven internal Spring Modulith modules. Their proposal status and the frontend/API mapping are tracked in [docs/frontend/service-design-alignment.md](docs/frontend/service-design-alignment.md). The proposal is a draft and is not a backend implementation commitment.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Documentation
 
-```bash
-ng generate --help
-```
+- [Frontend documentation index](docs/frontend/README.md)
+- [Implementation roadmap and status](docs/frontend/roadmap.md)
+- [Service design proposal alignment](docs/frontend/service-design-alignment.md)
+- [Mock API contract and run details](docs/frontend/mock-api/README.md)
 
-## Building
+## Angular CLI
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0. Use `ng generate component component-name` to scaffold a component. Run `ng build` to build the app. Unit tests use Vitest and can be run with `ng test`.

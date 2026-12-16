@@ -11,13 +11,13 @@ These diagrams show proposed browser interactions. Backend operations are shown 
 
 The route guard only protects this frontend preview. It is not an authentication or authorization mechanism. Production access must use the identity provider/session and server-issued capabilities described in [the domain model](./domain-model.md).
 
-## Incident investigation and human decision
+## Incident processing and human decision
 
 ![Incident investigation and human decision flow](./diagrams/incident-review.svg)
 
 [Open the incident flow diagram](./diagrams/incident-review.svg)
 
-The engineer moves from incident discovery to evidence review and a decision. If authorized, approval or rejection is submitted to the application API. The backend returns the authoritative result, which the UI shows in the audit timeline.
+The backend receives an SBA event, detects/confirms an anomaly, collects and indexes evidence, then prepares an investigation for human review. The browser reads the incident and investigation, and an authorized engineer submits `ACCEPTED`, `REJECTED`, or `NEEDS_MORE_INFO`. The backend returns the authoritative decision and exposes audit history. The frontend does not trigger the SBA event, perform evidence collection, or execute the recommended action.
 
 ## Application health to incident
 
@@ -25,7 +25,7 @@ The engineer moves from incident discovery to evidence review and a decision. If
 
 [Open the application health diagram](./diagrams/application-health.svg)
 
-From Overview or Applications, users select an application and environment, review health and data freshness, then open a related incident when one exists. Otherwise, the UI shows the appropriate healthy, no-incident, or unavailable state.
+From Overview or Applications, users open an application's Production environment, review registration/connection-check results and related incidents, then navigate to an incident. Detection and correlation are backend responsibilities. The current frontend POC contains only Production (`prod`); multi-environment support in the service proposal is outside the present UI scope.
 
 ## Integration configuration
 

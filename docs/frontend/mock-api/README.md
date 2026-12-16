@@ -2,7 +2,7 @@
 
 ## Status and purpose
 
-This is a **local POC mock contract** for building and demoing the Angular MVP with representative data. It is not a confirmed platform API and must not be used to infer backend behavior. Role and state proposals are documented in the [recommended domain model](../domain-model.md). Product/backend/security review is needed before production integration, not for local mock development.
+This is a **local POC mock contract** for building and demoing the Angular MVP with representative data. It is not a confirmed platform API and must not be used to infer backend behavior. It is being aligned with the Dec 1, 2026 draft service proposal; see [alignment/status](../service-design-alignment.md) and [domain model](../domain-model.md).
 
 The contract covers the mock-backed POC flows:
 
@@ -28,8 +28,8 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
 - Registration uses `POST /registrations` with an `application` object and exactly one production environment. The UI labels it **Production** and sends `name: "prod"`; the API rejects other environment names and generates IDs. `POST /registrations/validate` runs simulated checks without saving anything. `GET` and `PUT /registrations/{applicationId}` read and replace the complete registration. Duplicate application names return `409`.
 - Successful registration returns `applicationId`, an `environments` array of `{id, name}`, and a `checks` map. These checks are deterministic mock outcomes for the UI; they do not contact application endpoints or external source services. A configured GitHub source uses the sample result `FAILED: repository not found`.
-- Application environment configurations are managed under `/applications/{applicationId}/environments`. Each application has at most one production environment. Create and update requests include endpoint paths, anomaly thresholds, Splunk/GitHub/Azure DevOps references, notification targets, and enabled state. The API generates `environmentId`. Only secret references are accepted; never send secret values to the browser or mock API.
-- Source connector settings inside an environment are optional. The frontend can add, edit, or remove Splunk, GitHub, Azure DevOps, Loki, and Prometheus configuration; saving the environment persists the connector changes.
+- Application environment configurations are managed under `/applications/{applicationId}/environments`. Each application has exactly one Production environment in this POC (`name: "prod"`). Create and update requests include endpoint paths, anomaly settings, supported source references, notification targets, and enabled state. The API generates `environmentId`. Only secret references are accepted; never send secret values to the browser or mock API.
+- The current environment form supports Splunk, GitHub, and Azure DevOps configuration. Loki and Prometheus add-source options are not shown in the current UI. Runbook URL fields and non-production environments are also omitted per accepted POC scope, although the service proposal describes them.
 - Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the POC role UI and is not production authorization.
 - List pagination uses an opaque cursor. The client returns the next cursor unchanged and does not construct it.
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.
@@ -89,9 +89,9 @@ The Angular development build reads from `http://127.0.0.1:4301/api`. Start both
 | POST | `/api/incidents/:incidentId/decision` | Accepts `ACCEPTED`, `REJECTED`, or `NEEDS_MORE_INFO` plus a comment; returns `201` and records the decision in mock audit state. |
 | GET | `/api/incidents/:incidentId/audit` | Returns notification and decision audit entries. |
 
-For deterministic role previews, send `X-Mock-Role: platform-admin`, `operator`, `engineer`, or `viewer` to incident routes. Only the mock Engineer can record a decision; other roles receive `403`. For read errors, send `X-Mock-Response: forbidden` or `service`; for decision errors, send `validation`, `conflict`, or `service`. These headers are mock controls, not production authentication.
+For deterministic role previews, send `X-Mock-Role: platform-admin`, `operator`, `engineer`, or `viewer` to incident routes. The mock Engineer can record a decision; other roles receive `403`. For read errors, send `X-Mock-Response: forbidden` or `service`; for decision errors, send `validation`, `conflict`, or `service`. These headers are mock controls, not production authentication. Decision value/state behavior is summarized in the [domain model](../domain-model.md).
 
-Submitted decisions and application CRUD changes exist only in memory and are cleared when the server restarts. The server is a local UI-development aid, not a substitute for backend authorization, persistence, policy evaluation, or action execution.
+Submitted decisions and application CRUD changes exist only in memory and are cleared when the server restarts. The server is a local UI-development aid, not a substitute for backend authorization, persistence, policy evaluation, or audit. Recommended actions remain manual; the mock does not execute them.
 
 ### Application registration payload
 

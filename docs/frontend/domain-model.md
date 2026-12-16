@@ -1,162 +1,54 @@
-# Recommended frontend roles and operational states
+# Frontend roles and operational states
 
-**Status:** Recommended frontend contract, ready for product/backend/security review. It is a proposal derived from the supplied system design, not a declaration that the backend already implements these roles or transitions.
+**Status:** The role personas are local POC fixtures. Incident and investigation values below follow the Dec 1, 2026 Service Design Proposal draft where stated; the proposal is not evidence that the backend implements them. See [service design alignment/status](./service-design-alignment.md).
 
-## Authentication recommendation
+## Human access model
 
-For production, use the organization's identity provider with OIDC. Prefer a backend-managed secure session when the platform architecture supports it; otherwise agree on a short-lived token flow with the backend/security team. The frontend should receive the authenticated user's display identity and effective capabilities from a backend session/profile endpoint. It must not decide authorization from a locally selected role.
-
-For local UI work, provide a role-picker demo login with no password and no real authentication. The selected persona is stored in `sessionStorage`, cleared on logout, and is only a visual preview. It does not grant API access or simulate a secure identity. The mock API remains a separate local process.
-
-## Human dashboard roles
-
-Use capability-based authorization behind these four user-facing personas. A person may hold more than one role in production; the mock login selects one persona at a time. The backend must authorize every protected operation regardless of what the UI displays.
+The local role picker exposes Platform admin, Operator, Engineer, and Viewer so UI capabilities can be previewed. This does not authenticate users or authorize API requests. Production should use the organization's identity provider and a backend-provided identity/capability profile. The backend must enforce authorization on every operation.
 
 | Capability | Platform admin | Operator | Engineer | Viewer |
 | --- | --- | --- | --- | --- |
-| Read overview | Yes | Yes | Yes | Yes |
-| Read incident summary and timeline | Yes | Yes | Yes | Yes |
-| Read diagnostic evidence | Yes, subject to data access | Yes, subject to data access | Yes, subject to data access | Summary only by default |
-| Triage/acknowledge/assign incidents | No by default | Yes | Yes | No |
-| Review investigation and recommendations | Yes | Yes | Yes | Read-only summary |
-| Submit approve/reject decision | No by default | No by default | Only with explicit `recommendation:decide` capability and policy approval |
-| Manage applications/integrations | Yes | Yes, within assigned scope | No by default | No |
-| Manage global policy/access/users | Yes, audited | No | No | No |
-| Read detailed audit history | Yes | Yes, scoped | Yes, incident-scoped | No by default |
-| Submit investigation feedback | Yes | Yes | Yes | Optional; product decision |
+| Read overview, applications, incidents | Yes | Yes | Yes | Yes |
+| Read detailed evidence | Subject to backend access | Subject to backend access | Subject to backend access | Summary by default |
+| Configure applications | Yes | Yes, scoped | No by default | No |
+| Submit incident decision | Only if explicitly granted | Only if explicitly granted | If explicitly granted | No |
+| Read audit | Yes, authorized scope | Authorized scope | Incident scope | No by default |
 
-Recommended capability keys:
+External AI agents and API consumers are machine identities, not dashboard login roles. They use backend-provided interfaces such as MCP.
 
-```text
-overview:read
-incidents:read
-incidents:triage
-evidence:read-summary
-evidence:read-sensitive
-investigations:read
-recommendations:read
-recommendation:decide
-applications:read
-applications:configure
-integrations:read
-integrations:configure
-policies:configure
-users:manage
-audit:read
-feedback:submit
-```
+## Incident and investigation dimensions
 
-Use `recommendation:decide` as a separate grant, not an automatic consequence of being a platform administrator or operator. Production access should also be scoped by environment/application and constrained by backend policy. Hiding or disabling a UI control is never the authorization boundary.
+The proposal separates incident lifecycle from processing progress:
 
-### Non-human consumers
-
-External AI agents and API consumers are not dashboard login roles. Give them separate service identities and narrowly scoped API/MCP permissions, with auditable credentials managed by the backend. Do not provide an “AI agent” or “API consumer” option on the human login screen.
-
-## Incident lifecycle
-
-The incident status describes the operational incident. It is separate from investigation progress, recommendation decisions, and action execution.
-
-| Status | Meaning in the UI | Recommended next transitions |
+| Field | Values | Meaning |
 | --- | --- | --- |
-| `OPEN` | Detected and waiting for triage | `ACKNOWLEDGED`, `INVESTIGATING`, `CLOSED` (false positive, with reason) |
-| `ACKNOWLEDGED` | A human has taken ownership | `INVESTIGATING`, `CLOSED` (with reason) |
-| `INVESTIGATING` | Evidence is being collected/reviewed | `AWAITING_APPROVAL`, `RESOLVED`, `INVESTIGATION_FAILED` |
-| `AWAITING_APPROVAL` | A recommendation requires human decision | `ACTION_PENDING` after approval and policy checks; return to `INVESTIGATING` after rejection or withdrawal |
-| `ACTION_PENDING` | Approved action is queued; it has not started | `ACTION_RUNNING`, `ACTION_FAILED` |
-| `ACTION_RUNNING` | Backend executor is carrying out the action | `RESOLVED`, `ACTION_FAILED` |
-| `ACTION_FAILED` | The attempted action failed | `INVESTIGATING`, `CLOSED` (with reason) |
-| `INVESTIGATION_FAILED` | Investigation could not complete | `INVESTIGATING` on retry, `CLOSED` (with reason) |
-| `RESOLVED` | Recovery was observed/confirmed | `CLOSED`, `INVESTIGATING` if the issue returns |
-| `CLOSED` | Incident is administratively closed | Terminal by default; privileged reopen creates an audited transition to `OPEN` |
+| Incident `status` | `OPEN`, `CLOSED` | Whether the operational incident remains open. |
+| Incident `stage` | `DETECTED`, `COLLECTING`, `INDEXING`, `INVESTIGATING`, `AWAITING_REVIEW`, `DECIDED` | Current backend processing/review stage. |
+| Investigation `status` | `NOT_STARTED`, `RUNNING`, `COMPLETED` | Progress and availability of the structured investigation. |
+| Decision | `ACCEPTED`, `REJECTED`, `NEEDS_MORE_INFO` | Human review outcome recorded for the recommendation. |
 
-Proposed primary flow:
+The local incident fixture is `OPEN` at `AWAITING_REVIEW` with a completed investigation. Keep these axes distinct in labels, filters, and badges. The proposal does not define a full incident transition API; the frontend should not invent acknowledgement, action execution, resolution, or reopen states.
 
-```text
-OPEN -> ACKNOWLEDGED -> INVESTIGATING -> AWAITING_APPROVAL
-     -> ACTION_PENDING -> ACTION_RUNNING -> RESOLVED -> CLOSED
-```
+### Decision behavior
 
-Side paths (rejection, false positive, errors, and retry) are shown in the transition table. The backend should return the current status and allowed actions; the frontend displays them and never advances a status optimistically as if the server had confirmed it.
+- The decision request includes a decision and comment; the signed-in actor should be resolved by the backend, not trusted from a browser-supplied actor field.
+- Accepted/rejected decisions are final in the proposal. A further decision returns `409 CONFLICT`.
+- `NEEDS_MORE_INFO` allows further review after additional context is available.
+- A decision records human intent. It does not execute rollback or another action; engineers manually perform any recommended operation.
+- The POC decision fixture/UI uses the proposal values but only the local mock records them in memory.
 
-## Investigation state
+## Evidence and recommendation
 
-Investigation progress is an independent state machine:
+Investigation output includes likely cause, confidence (`LOW`, `MEDIUM`, `HIGH`), evidence references with source and link, recommended action, unknowns, and completion time. Every claim should remain attributable to evidence; when evidence is weak, the backend should communicate uncertainty. The interface should show source and timestamp context when available, preserve unavailable/partial source errors, and avoid presenting the recommendation as an executed action.
 
-| State | Meaning |
-| --- | --- |
-| `QUEUED` | Investigation is waiting to start |
-| `RUNNING` | Backend is collecting/analyzing evidence |
-| `COMPLETED` | A report is available for review |
-| `FAILED` | Investigation could not complete; show available partial results and retry status if supplied |
-| `CANCELLED` | Investigation was cancelled by an authorized backend operation |
+The backend proposal requires read-only external connections and PII masking before evidence is stored or passed to AI. UI access/redaction remains subject to backend policy. The frontend must not persist raw sensitive evidence or credentials.
 
-Recommended transitions: `QUEUED -> RUNNING -> COMPLETED | FAILED | CANCELLED`; a retry starts a new attempt and should retain prior attempt/audit context.
+## Registration and monitoring
 
-## Example mock incident detail
+The service proposal supports one or more environments, per-environment anomaly settings, optional Splunk/GitHub/Azure DevOps source references, knowledge/runbook URLs, notifications, and enabled state. The current frontend POC intentionally supports only one Production environment (`name: "prod"`) and omits Runbook URL fields per accepted UI requirements. This is a declared POC subset; production API/schema alignment must account for the difference before live integration.
 
-The current detail fixture intentionally represents a case awaiting human review. It exercises separation of the incident lifecycle, completed investigation, evidence freshness, recommendation decision, and action execution:
+Registration dry-run checks connections without saving. Registration response contains generated application/environment identifiers and per-source check results. Monitoring enabled/paused is independent from incident status. Source check results include `OK` or failure detail; never turn a failed check into a successful-looking empty state.
 
-```json
-{
-  "status": "AWAITING_APPROVAL",
-  "investigation": { "status": "COMPLETED" },
-  "recommendation": {
-    "status": "AWAITING_APPROVAL",
-    "executionStatus": "NOT_STARTED"
-  },
-  "allowedActions": ["APPROVE_RECOMMENDATION", "REJECT_RECOMMENDATION"],
-  "evidence": [{ "freshness": "FRESH" }, { "freshness": "STALE" }]
-}
-```
+## Mock fixture reference
 
-The complete payload is in [`incident-detail.json`](./mock-api/fixtures/incident-detail.json). `allowedActions` is an API-provided, current-context hint; the backend must re-authorize the decision when it is submitted.
-
-## Recommendation decision and execution states
-
-Do not overload one `status` value to imply both human approval and action execution. Keep decision status and execution status separate.
-
-### Recommendation decision status
-
-| Status | Meaning |
-| --- | --- |
-| `PROPOSED` | Recommendation exists but is not yet presented for approval |
-| `AWAITING_APPROVAL` | Authorized human decision is required |
-| `APPROVED` | Human approved and backend policy checks passed; execution may still be pending |
-| `REJECTED` | Human rejected; no execution should occur for this recommendation |
-| `EXPIRED` | Approval window elapsed before a decision |
-| `WITHDRAWN` | Backend withdrew the recommendation, for example because evidence or state changed |
-
-Transitions: `PROPOSED -> AWAITING_APPROVAL | WITHDRAWN`; `AWAITING_APPROVAL -> APPROVED | REJECTED | EXPIRED | WITHDRAWN`. A rejected/expired/withdrawn recommendation is not reused; a new recommendation gets a new identifier.
-
-### Action execution status
-
-| Status | Meaning |
-| --- | --- |
-| `NOT_STARTED` | No execution has been queued |
-| `QUEUED` | Backend accepted execution and placed it in a queue |
-| `RUNNING` | Action is executing |
-| `SUCCEEDED` | Executor reports success; recovery still needs the platform's agreed verification signal |
-| `FAILED` | Execution failed; expose result and safe next step |
-| `CANCELLED` | Execution was cancelled before completion |
-
-Transitions: `NOT_STARTED -> QUEUED -> RUNNING -> SUCCEEDED | FAILED | CANCELLED`; queued work may go directly to `CANCELLED`. A retry should create a distinct execution attempt. `APPROVED` never means `RUNNING` or `SUCCEEDED` by itself.
-
-Decision record should include decision (`APPROVE`/`REJECT`), actor identity, timestamp, optional reason, recommendation ID, and processing/result references. Require a reason for rejection; require a reason for approval when the backend policy says so. The API's validation response is authoritative.
-
-## Evidence and data freshness
-
-| Freshness | UI behavior |
-| --- | --- |
-| `FRESH` | Show normally with source and observed time. |
-| `STALE` | Keep visible with a persistent stale label and last observed time; don't present it as current. |
-| `UNAVAILABLE` | Show source and retrieval failure/unavailability; don't substitute zero or empty evidence. |
-
-Every evidence item should include source, observed time, and time range where relevant. The backend decides whether the current actor may see the full payload or only a redacted summary.
-
-## Mock login persona mapping
-
-The local role picker should expose exactly four human personas: **Platform admin**, **Operator**, **Engineer**, and **Viewer**. The mock Engineer profile includes `recommendation:decide` so the approval UX can be previewed. This is a fixture-only grant, not a production default. The UI must show a visible “Mock session” indicator and a logout control.
-
-## Production sign-off
-
-This recommendation and the mock role/state data are sufficient for the local POC. Product/backend/security owners still need to approve the role/capability mapping, exact enum values/transitions, reason requirements, evidence redaction, authentication/session API, and environment scoping before the mock contract is treated as a production platform contract.
+The representative detail and investigation responses are [`incident-detail.json`](./mock-api/fixtures/incident-detail.json) and [`incident-investigation.json`](./mock-api/fixtures/incident-investigation.json). Audit examples are in [`incident-audit.json`](./mock-api/fixtures/incident-audit.json). Mock decisions and registry changes persist only in server memory and reset on restart.

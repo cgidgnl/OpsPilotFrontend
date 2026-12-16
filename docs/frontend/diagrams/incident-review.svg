@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="820" viewBox="0 0 1120 820" role="img" aria-labelledby="title desc">
   <title id="title">Incident investigation and human decision flow</title>
-  <desc id="desc">An engineer finds an incident, reviews its evidence and recommendation, and submits an approval or rejection when authorized. The backend returns the final result for the audit timeline.</desc>
+  <desc id="desc">An engineer finds an incident, reviews its evidence and recommendation, and submits accepted, rejected, or needs-more-information when authorized. The backend records the decision; it does not execute the recommended action.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#52647a"/></marker>
     <style>
@@ -23,7 +23,7 @@
   <path class="line" d="M570 364h70"/><text class="small" x="588" y="349">Yes</text>
   <path class="line" d="M500 418v94h140"/><text class="small" x="512" y="448">No</text>
 
-  <rect class="box" x="640" y="328" width="210" height="72" rx="12"/><text class="label" x="662" y="358">Choose approve</text><text class="small" x="662" y="382">or reject</text>
+  <rect class="box" x="640" y="328" width="210" height="72" rx="12"/><text class="label" x="662" y="358">Choose a decision</text><text class="small" x="662" y="382">Accept / reject / more info</text>
   <path class="line" d="M745 400v40"/>
   <rect class="user" x="640" y="444" width="210" height="72" rx="12"/><text class="label" x="662" y="474">Confirm decision</text><text class="small" x="662" y="498">Explicit user action</text>
 
@@ -31,10 +31,10 @@
   <path class="dash" d="M745 516v25"/>
 
   <path class="line" d="M850 480h72"/>
-  <rect class="api" x="924" y="434" width="160" height="92" rx="12"/><text class="tag" x="944" y="461">APPLICATION API</text><text class="label" x="944" y="486">Authorize, apply,</text><text class="small" x="944" y="508">record outcome</text>
+  <rect class="api" x="924" y="434" width="160" height="92" rx="12"/><text class="tag" x="944" y="461">APPLICATION API</text><text class="label" x="944" y="486">Authorize and</text><text class="small" x="944" y="508">record decision</text>
   <path class="line" d="M1004 526v78h-72"/>
-  <rect class="api" x="760" y="630" width="324" height="76" rx="12"/><text class="label" x="782" y="662">Show authoritative result</text><text class="small" x="782" y="686">Update status and audit timeline</text>
+  <rect class="api" x="760" y="630" width="324" height="76" rx="12"/><text class="label" x="782" y="662">Show recorded decision</text><text class="small" x="782" y="686">Refresh incident and audit history</text>
   <path class="dash" d="M640 584h-130v122h250"/>
 
-  <rect x="70" y="744" width="1014" height="46" rx="10" fill="#e8edf4"/><text class="small" x="92" y="773">Optional next step: submit feedback on the investigation, associated with this incident.</text>
+  <rect x="70" y="744" width="1014" height="46" rx="10" fill="#e8edf4"/><text class="small" x="92" y="773">Any recommended rollback or remediation is performed manually; the UI records a decision only.</text>
 </svg>
