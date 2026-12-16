@@ -1,6 +1,6 @@
 # OpsPilot AI frontend
 
-Angular 22.3 proof of concept for the OpsPilot AI operations dashboard. The frontend currently uses a local mock API for application registration/configuration and incident investigation/review. It is not the backend service described by the [Service Design Proposal draft](docs/frontend/service-design-alignment.md).
+Angular 22.3 MVP v-1 for the OpsPilot AI operations dashboard. The frontend currently uses a local mock API for application registration/configuration and incident investigation/review. It is not the backend service described by the [Service Design Proposal draft](docs/frontend/service-design-alignment.md).
 
 ## Run locally
 

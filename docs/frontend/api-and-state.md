@@ -1,12 +1,12 @@
 # API and UI state contracts
 
-This document records the browser-facing API boundary against the Dec 1, 2026 service proposal and the current local mock. The proposal is a draft; endpoint coverage in the mock is not proof of backend implementation. See [service design alignment and status](./service-design-alignment.md).
+This document records the browser-facing API boundary against the Dec 1, 2026 service proposal and the current MVP v-1 local mock. The proposal is a draft; endpoint coverage in the mock is not proof of backend implementation. See [service design alignment and status](./service-design-alignment.md).
 
 ## Browser API operations
 
 The frontend calls public REST endpoints only. Proposal endpoints that accept SBA/Azure events and internal Spring events are backend integration points and must not be called by the browser.
 
-| User flow | Method and path | Proposal / POC behavior |
+| User flow | Method and path | Proposal / MVP v-1 behavior |
 | --- | --- | --- |
 | List applications | `GET /api/applications` | Implemented in mock and UI; proposal item 7. |
 | Register application | `POST /api/registrations` | Mock/UI supports app plus one Production environment; proposal item 1 allows broader configuration. |

@@ -25,7 +25,7 @@ The backend receives an SBA event, detects/confirms an anomaly, collects and ind
 
 [Open the application health diagram](./diagrams/application-health.svg)
 
-From Overview or Applications, users open an application's Production environment, review registration/connection-check results and related incidents, then navigate to an incident. Detection and correlation are backend responsibilities. The current frontend POC contains only Production (`prod`); multi-environment support in the service proposal is outside the present UI scope.
+From Overview or Applications, users open an application's Production environment, review registration/connection-check results and related incidents, then navigate to an incident. Detection and correlation are backend responsibilities. MVP v-1 contains only Production (`prod`); multi-environment support in the service proposal is outside the present UI scope.
 
 ## Integration configuration
 

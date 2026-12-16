@@ -1,6 +1,6 @@
 # OpsPilot AI frontend plan
 
-This folder documents the OpsPilot AI Angular proof of concept and its alignment with the Dec 1, 2026 Service Design Proposal draft. The proposal describes a Spring Modulith backend; this repository implements the browser client and a local mock only. Backend proposal status must not be read as a claim that those services are implemented here.
+This folder documents the OpsPilot AI Angular MVP v-1 and its alignment with the Dec 1, 2026 Service Design Proposal draft. The proposal describes a Spring Modulith backend; this repository implements the browser client and a local mock only. Backend proposal status must not be read as a claim that those services are implemented here.
 
 ## Documents
 
@@ -12,7 +12,7 @@ This folder documents the OpsPilot AI Angular proof of concept and its alignment
 - [User flows](./user-flows.md) — Mermaid diagrams for incident investigation and configuration.
 - [API and UI state contracts](./api-and-state.md) — frontend-facing data needs and loading/error behavior to agree with the backend.
 - [P0 mock API contract](./mock-api/README.md) — provisional OpenAPI contract and JSON fixtures for starting frontend work with mocked data.
-- [Service design alignment and status](./service-design-alignment.md) — proposal responsibilities, frontend endpoint coverage, implemented POC status, and backend dependencies.
+- [Service design alignment and status](./service-design-alignment.md) — proposal responsibilities, frontend endpoint coverage, implemented MVP v-1 status, and backend dependencies.
 
 ## Current starting point
 
@@ -20,7 +20,7 @@ The repository has an Angular 22.3 app with a local mock role-login flow, respon
 
 ## What to implement next
 
-Follow the [roadmap](./roadmap.md) for remaining POC work and [service design alignment](./service-design-alignment.md) for backend dependencies. The main end-to-end frontend POC flow is implemented; next work should prioritize contract reconciliation and integration readiness rather than rebuilding completed incident screens.
+Follow the [roadmap](./roadmap.md) for remaining MVP v-1 work and [service design alignment](./service-design-alignment.md) for backend dependencies. The main end-to-end frontend MVP flow is implemented; next work should prioritize contract reconciliation and integration readiness rather than rebuilding completed incident screens.
 
 ## Planning assumptions
 

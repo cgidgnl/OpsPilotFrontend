@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Phase 0 records a recommended product and integration model so the frontend can build a coherent proof of concept without waiting for platform services. For the POC, documented roles, states, and mock API payloads are provisional defaults. Product, backend, and security approval is required before connecting to live APIs, real identity, protected evidence, or consequential actions.
+Phase 0 records the requirements and integration model for MVP v-1 so the frontend can proceed before platform services are ready. MVP v-1 roles, states, and mock API payloads are working defaults. Product, backend, and security approval is required before connecting to live APIs, real identity, protected evidence, or consequential actions.
 
 ## Desired outcome
 
@@ -28,7 +28,7 @@ The recommended separation keeps `recommendation:decide` as an explicit grant ra
 
 ## Frontend requirements
 
-Priorities: **P0** defines the mock-backed MVP; **P1** is required before the phase that uses it; **P2** is a later enhancement unless product owners elevate it. Use the proposal-aligned mock contract and fixtures for POC acceptance; owner approval remains a production integration follow-up.
+Priorities: **P0** defines the mock-backed MVP v-1; **P1** is required before the phase that uses it; **P2** is a later enhancement unless product owners elevate it. Use the proposal-aligned mock contract and fixtures for MVP v-1 acceptance; owner approval remains a production integration follow-up.
 
 | ID | Priority | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Priorities: **P0** defines the mock-backed MVP; **P1** is required before the ph
 
 ## Required domain definitions
 
-For the POC, use the recommended glossary and fixture states as mock data. Product and backend owners must publish or approve the production glossary and state definitions before live integration:
+For MVP v-1, use the recommended glossary and fixture states as mock data. Product and backend owners must publish or approve the production glossary and state definitions before live integration:
 
 - Incident identity, summary, severity, status, timestamps, affected application/environment, and assignment if applicable.
 - Incident lifecycle and valid transitions, including whether users can change status directly.
@@ -102,7 +102,7 @@ The target level is a proposal for sign-off, not a claim that the current scaffo
 
 ## Phase 0 deliverables
 
-1. Recommended user/role and permission matrix for the POC, based on [domain-model.md](./domain-model.md).
+1. Recommended user/role and permission matrix for MVP v-1, based on [domain-model.md](./domain-model.md).
 2. Proposed route map and page-level user stories for Overview, Incidents, Incident Detail, Applications, Integrations, and Settings.
 3. Incident, investigation, evidence, recommendation, action, and integration state glossary.
 4. [Provisional P0 mock API contract](./mock-api/README.md) with representative success, empty, partial, forbidden, validation, conflict, and service-failure payloads, reviewed with backend owners before treating it as authoritative.
@@ -112,7 +112,7 @@ The target level is a proposal for sign-off, not a claim that the current scaffo
 
 ## Production decisions to track
 
-The open items below are production integration follow-ups. They do not block the mock-first POC or the frontend MVP when the agreed fixtures are used. Keep each item assigned to a named owner and target date before replacing mocks with platform services.
+The open items below are production integration follow-ups. They do not block mock-first MVP v-1 development when the agreed fixtures are used. Keep each item assigned to a named owner and target date before replacing mocks with platform services.
 
 Use this table as a working production decision log. Assign named owners and target dates before replacing local mocks with platform services.
 
@@ -134,15 +134,15 @@ Use this table as a working production decision log. Assign named owners and tar
 | Whether Azure DevOps pipeline failure webhook opens incidents or supplies evidence only | Backend/product | Before Event Intake integration | Event source behavior |
 | SBA service identity/registration naming and acceptable five-minute detection delay | Platform/backend/product | Before live event integration | Trigger setup and freshness expectations |
 
-## POC readiness
+## MVP v-1 readiness
 
-The frontend POC can proceed using the recommended role/state model and local mock API. Review the behavior against fixtures and record product feedback as it becomes available. No external sign-off is required to build or demo the mock-backed frontend.
+The frontend MVP v-1 can proceed using the recommended role/state model and local mock API. Review the behavior against fixtures and record product feedback as it becomes available. No external sign-off is required to build or demo the mock-backed frontend.
 
 ## Proposal-specific contract notes
 
 - The Registry and incident browser endpoints are summarized in [API and UI state contracts](./api-and-state.md). The local OpenAPI/mock may include additional UI-specific endpoints.
 - Event Intake endpoints and Spring events are backend integration points; the Angular browser must not invoke them.
-- The proposal permits multiple environments and runbook URLs. The accepted frontend POC supports only Production and omits Runbook URL fields; resolve this delta before live registration integration.
+- The proposal permits multiple environments and runbook URLs. MVP v-1 supports only Production and omits Runbook URL fields; resolve this delta before live registration integration.
 - The proposal excludes UI design, production sizing, and client security approval. It describes Registry and Incident Handling as partly built; the other backend capabilities are new/proposed in that draft.
 - Cross-cutting proposal requirements include read-only external access, secret references instead of secret values, PII masking before evidence storage/AI, evidence traceability, idempotent event consumers, and no automatic remediation execution.
 

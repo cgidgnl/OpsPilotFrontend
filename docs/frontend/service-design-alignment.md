@@ -40,7 +40,7 @@ The first seven frontend-facing operations in the supplied service design are Re
 
 | # | Operation | UI/mock status |
 | --- | --- | --- |
-| 1 | `POST /api/registrations` — register app with environments, sources and notification targets | Implemented against mock. POC sends one Production environment and generated IDs are returned. |
+| 1 | `POST /api/registrations` — register app with environments, sources and notification targets | Implemented against mock. MVP v-1 sends one Production environment and generated IDs are returned. |
 | 2 | `POST /api/registrations/validate` — dry-run connection checks, save nothing | Implemented against mock; simulated check results only. |
 | 3 | `GET /api/registrations/{appId}` — read full registration for editing | Implemented against mock. |
 | 4 | `PUT /api/registrations/{appId}` — update registration | Implemented against mock. |
@@ -54,7 +54,7 @@ The proposal's `POST /api/events/spring-admin` and optional Azure DevOps event e
 
 ## Contract and product deltas
 
-| Area | Service proposal | Current frontend POC | Follow-up before live integration |
+| Area | Service proposal | Current frontend MVP v-1 | Follow-up before live integration |
 | --- | --- | --- | --- |
 | Environments | One or more environments | Exactly one Production environment (`prod`) | Confirm whether production UI must support multiple environments. |
 | Runbook configuration | Application/environment runbook URLs | Runbook URL fields removed per accepted UX direction | Confirm if service should accept/use runbooks without frontend editing. |

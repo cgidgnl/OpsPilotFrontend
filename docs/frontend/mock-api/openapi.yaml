@@ -3,11 +3,11 @@ info:
   title: OpsPilot AI Frontend Mock API
   version: 0.7.0-draft
   description: >-
-    Provisional frontend POC contract for overview, applications, environments,
+    Frontend MVP v-1 contract for overview, applications, environments,
     incident triage, incident detail, investigation, audit, and human decision
     submission. Aligned where possible with the Dec 1, 2026 OpsPilot service
     design proposal draft; this remains a local mock contract, not a confirmed
-    backend API. The POC supports one Production environment and omits runbook
+    backend API. MVP v-1 supports one Production environment and omits runbook
     URL fields by accepted frontend scope.
 servers:
   - url: /api
@@ -56,7 +56,7 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: Application summaries for the local POC.
+          description: Application summaries for the local MVP v-1 mock.
           content:
             application/json:
               schema:
@@ -218,7 +218,7 @@ paths:
       summary: Get application health, environments, and related incidents
       responses:
         '200':
-          description: Application detail for the local POC.
+          description: Application detail for the local MVP v-1 mock.
           content:
             application/json:
               schema:
@@ -235,7 +235,7 @@ paths:
     delete:
       tags: [Applications]
       operationId: deleteApplication
-      summary: Remove an application from the in-memory POC registry
+      summary: Remove an application from the in-memory MVP v-1 registry
       responses:
         '204':
           description: Application removed.

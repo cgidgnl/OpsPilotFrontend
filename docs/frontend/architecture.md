@@ -40,7 +40,7 @@ Use a configurable API base URL so the same build can target the local mock or a
 
 The service proposal places Registry, Event Intake, Anomaly Detection, Evidence Collection, Knowledge/Vector, Investigation, and Notification/Approval inside one Spring Modulith application. Those are backend modules, not Angular feature modules. Spring events and external-source adapters are backend concerns. The browser consumes public REST endpoints and must not call Spring events, SBA, Splunk, GitHub, Azure DevOps, or an LLM directly.
 
-The current frontend POC intentionally edits a single Production environment (`name: "prod"`) and omits the proposal's Runbook URL fields per the accepted UI scope. The service proposal allows multiple environments and runbooks; treat those as a future contract expansion requiring product/frontend review, not as current UI behavior.
+The current frontend MVP v-1 intentionally edits a single Production environment (`name: "prod"`) and omits the proposal's Runbook URL fields per the accepted UI scope. The service proposal allows multiple environments and runbooks; treat those as a future contract expansion requiring product/frontend review, not as current UI behavior.
 
 For incident updates, first agree on polling, server-sent events, or WebSockets with the backend. Keep transport details behind a frontend adapter so screens can handle reconnects and stale data consistently.
 

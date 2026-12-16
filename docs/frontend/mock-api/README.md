@@ -2,9 +2,9 @@
 
 ## Status and purpose
 
-This is a **local POC mock contract** for building and demoing the Angular MVP with representative data. It is not a confirmed platform API and must not be used to infer backend behavior. It is being aligned with the Dec 1, 2026 draft service proposal; see [alignment/status](../service-design-alignment.md) and [domain model](../domain-model.md).
+This is the **local MVP v-1 mock contract** for the Angular application with representative data. It is not a confirmed platform API and must not be used to infer backend behavior. It is aligned with the Dec 1, 2026 draft service proposal where applicable; see [alignment/status](../service-design-alignment.md) and [domain model](../domain-model.md).
 
-The contract covers the mock-backed POC flows:
+The contract covers the mock-backed MVP v-1 flows:
 
 1. Read the overview summary, source health, deployments, and incident snapshot.
 2. Browse, search, and filter applications and environments.
@@ -14,11 +14,11 @@ The contract covers the mock-backed POC flows:
 6. Open an incident and review its status, investigation, source evidence, and unknowns.
 7. Record an authorized human decision and review notification/decision audit history; the mock never executes an action.
 
-Live connector execution, chat, outbound notifications, and feedback remain outside the current POC contract. Registry configuration and simulated connector checks are included.
+Live connector execution, chat, outbound notifications, and feedback remain outside the current MVP v-1 contract. Registry configuration and simulated connector checks are included.
 
 ## Files
 
-- [`openapi.yaml`](./openapi.yaml) — OpenAPI 3.1 proposal for the local POC endpoints.
+- [`openapi.yaml`](./openapi.yaml) — OpenAPI 3.1 contract for the local MVP v-1 endpoints.
 - [`fixtures/`](./fixtures/) — JSON examples used by the OpenAPI examples.
 - [`../../../tools/mock-api/server.mjs`](../../../tools/mock-api/server.mjs) — local Node mock server serving these fixtures.
 
@@ -28,9 +28,9 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 - The local mock does not authenticate users or enforce security. The role picker is for UI preview only; a production backend must authenticate and authorize every read and mutation.
 - Registration uses `POST /registrations` with an `application` object and exactly one production environment. The UI labels it **Production** and sends `name: "prod"`; the API rejects other environment names and generates IDs. `POST /registrations/validate` runs simulated checks without saving anything. `GET` and `PUT /registrations/{applicationId}` read and replace the complete registration. Duplicate application names return `409`.
 - Successful registration returns `applicationId`, an `environments` array of `{id, name}`, and a `checks` map. These checks are deterministic mock outcomes for the UI; they do not contact application endpoints or external source services. A configured GitHub source uses the sample result `FAILED: repository not found`.
-- Application environment configurations are managed under `/applications/{applicationId}/environments`. Each application has exactly one Production environment in this POC (`name: "prod"`). Create and update requests include endpoint paths, anomaly settings, supported source references, notification targets, and enabled state. The API generates `environmentId`. Only secret references are accepted; never send secret values to the browser or mock API.
-- The current environment form supports Splunk, GitHub, and Azure DevOps configuration. Loki and Prometheus add-source options are not shown in the current UI. Runbook URL fields and non-production environments are also omitted per accepted POC scope, although the service proposal describes them.
-- Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the POC role UI and is not production authorization.
+- Application environment configurations are managed under `/applications/{applicationId}/environments`. Each application has exactly one Production environment in MVP v-1 (`name: "prod"`). Create and update requests include endpoint paths, anomaly settings, supported source references, notification targets, and enabled state. The API generates `environmentId`. Only secret references are accepted; never send secret values to the browser or mock API.
+- The current environment form supports Splunk, GitHub, and Azure DevOps configuration. Loki and Prometheus add-source options are not shown in the current UI. Runbook URL fields and non-production environments are also omitted from MVP v-1 scope, although the service proposal describes them.
+- Mock application mutations require `X-Mock-Role: platform-admin` or `X-Mock-Role: operator`. This only mirrors the MVP v-1 role preview and is not production authorization.
 - List pagination uses an opaque cursor. The client returns the next cursor unchanged and does not construct it.
 - Timestamps are RFC 3339 UTC strings. Display timezone is a UI concern.
 - Incident, investigation, recommendation-decision, and action-execution states are separate; see the [recommended domain model](../domain-model.md).
@@ -60,7 +60,7 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 
 ## Production contract follow-up
 
-Confirm the API prefix/version, auth mechanism, final enums and transitions, incident/application field definitions, evidence access/pagination, confidence representation, cursor semantics, decision idempotency behavior, async status retrieval, error schema, and live-update strategy before production integration. Track these in the [Phase 0 production decision log](../phase-0-requirements.md#production-decisions-to-track). They do not block the mock POC.
+Confirm the API prefix/version, auth mechanism, final enums and transitions, incident/application field definitions, evidence access/pagination, confidence representation, cursor semantics, decision idempotency behavior, async status retrieval, error schema, and live-update strategy before production integration. Track these in the [Phase 0 production decision log](../phase-0-requirements.md#production-decisions-to-track). They do not block MVP v-1 development.
 
 ## Using the fixtures
 

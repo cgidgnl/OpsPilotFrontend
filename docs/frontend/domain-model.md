@@ -1,6 +1,6 @@
 # Frontend roles and operational states
 
-**Status:** The role personas are local POC fixtures. Incident and investigation values below follow the Dec 1, 2026 Service Design Proposal draft where stated; the proposal is not evidence that the backend implements them. See [service design alignment/status](./service-design-alignment.md).
+**Status:** The role personas are local MVP v-1 fixtures. Incident and investigation values below follow the Dec 1, 2026 Service Design Proposal draft where stated; the proposal is not evidence that the backend implements them. See [service design alignment/status](./service-design-alignment.md).
 
 ## Human access model
 
@@ -35,7 +35,7 @@ The local incident fixture is `OPEN` at `AWAITING_REVIEW` with a completed inves
 - Accepted/rejected decisions are final in the proposal. A further decision returns `409 CONFLICT`.
 - `NEEDS_MORE_INFO` allows further review after additional context is available.
 - A decision records human intent. It does not execute rollback or another action; engineers manually perform any recommended operation.
-- The POC decision fixture/UI uses the proposal values but only the local mock records them in memory.
+- The MVP v-1 decision fixture/UI uses the proposal values but only the local mock records them in memory.
 
 ## Evidence and recommendation
 
@@ -45,7 +45,7 @@ The backend proposal requires read-only external connections and PII masking bef
 
 ## Registration and monitoring
 
-The service proposal supports one or more environments, per-environment anomaly settings, optional Splunk/GitHub/Azure DevOps source references, knowledge/runbook URLs, notifications, and enabled state. The current frontend POC intentionally supports only one Production environment (`name: "prod"`) and omits Runbook URL fields per accepted UI requirements. This is a declared POC subset; production API/schema alignment must account for the difference before live integration.
+The service proposal supports one or more environments, per-environment anomaly settings, optional Splunk/GitHub/Azure DevOps source references, knowledge/runbook URLs, notifications, and enabled state. The current frontend MVP v-1 intentionally supports only one Production environment (`name: "prod"`) and omits Runbook URL fields per accepted UI requirements. This is a declared MVP v-1 scope; production API/schema alignment must account for the difference before live integration.
 
 Registration dry-run checks connections without saving. Registration response contains generated application/environment identifiers and per-source check results. Monitoring enabled/paused is independent from incident status. Source check results include `OK` or failure detail; never turn a failed check into a successful-looking empty state.
 

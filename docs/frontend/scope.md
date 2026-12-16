@@ -38,11 +38,11 @@ Route names are a starting proposal, not a backend API specification.
 
 The frontend does not collect telemetry from applications, parse logs, calculate anomaly scores, deduplicate incidents, correlate deployments, run the AI investigation, decide policy, or persist the audit record. It requests and displays backend results and submits user intent through authorized application API operations. The backend remains authoritative for permissions and policy. Recommended remediation is manually performed by engineers; the proposal does not automate its execution.
 
-## Current POC boundary
+## Current MVP v-1 boundary
 
-The frontend's implemented MVP is mock-backed: overview, registry/configuration, a single Production environment (`prod`), connection-check feedback, incident list/detail, investigation, decision, and audit. Registration and decision mutations are held in mock-server memory. The UI does not connect directly to SBA, Splunk, GitHub, Azure DevOps, Spring AI, or MCP.
+The implemented MVP v-1 is mock-backed: overview, registry/configuration, a single Production environment (`prod`), connection-check feedback, incident list/detail, investigation, decision, and audit. Registration and decision mutations are held in mock-server memory. The UI does not connect directly to SBA, Splunk, GitHub, Azure DevOps, Spring AI, or MCP.
 
-The service proposal allows multiple environments and includes runbook URLs. Those are not in the current frontend POC, which intentionally uses Production only and omits Runbook URL fields per the accepted UX scope. Treat this as a deliberate current frontend limitation that must be reconciled before the live Registry API is integrated.
+The service proposal allows multiple environments and includes runbook URLs. Those are not in MVP v-1, which intentionally uses Production only and omits Runbook URL fields per the accepted UX scope. Treat this as a deliberate current frontend limitation that must be reconciled before the live Registry API is integrated.
 
 The proposal's seven backend modules (Registry, Event Intake, Anomaly Detection, Evidence Collection, Knowledge/Vector, Investigation, Notification/Approval) are not frontend components. Frontend status is tracked separately in the [roadmap](./roadmap.md).
 
