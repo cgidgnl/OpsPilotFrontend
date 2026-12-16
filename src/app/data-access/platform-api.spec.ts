@@ -66,6 +66,21 @@ describe('PlatformApi incident requests', () => {
     expect(resource.value()?.status).toBe('RUNNING');
   });
 
+  it('encodes incident IDs in the incident detail endpoint', async () => {
+    const resource = TestBed.runInInjectionContext(() => api.incident(() => 'incident/with space'));
+    TestBed.flushEffects();
+
+    const request = http.expectOne('http://127.0.0.1:4301/api/incidents/incident%2Fwith%20space');
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      id: 'incident/with space', application: 'checkout-api', environment: 'production', type: 'ERROR_SPIKE',
+      status: 'OPEN', openedAt: '2026-12-16T10:00:00Z', eventCount: 1, stage: 'DETECTED', sourcesRead: [], sourcesFailed: [],
+    });
+    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(resource.value()?.stage).toBe('DETECTED');
+  });
+
   it('sends incident list filters and pagination as query parameters', async () => {
     const query = signal({ status: 'OPEN', application: 'checkout-api', page: 1, size: 20 });
     const resource = TestBed.runInInjectionContext(() => api.incidentList(() => query()));
@@ -132,6 +147,70 @@ describe('PlatformApi incident requests', () => {
     });
     request.flush({ applicationId: 'app-42', environments: [], checks: {} }, { status: 201, statusText: 'Created' });
     await expect(result).resolves.toMatchObject({ applicationId: 'app-42' });
+  });
+
+  it('validates a registration without changing it and reads then updates the full registration', async () => {
+    const payload = { application: { name: 'checkout-api', description: 'Checkout service', ownerTeam: 'commerce', criticality: 'HIGH' as const }, environments: [] };
+    const validation = api.validateRegistration(payload, 'operator');
+    const validationRequest = http.expectOne('http://127.0.0.1:4301/api/registrations/validate');
+    expect(validationRequest.request.method).toBe('POST');
+    expect(validationRequest.request.headers.get('X-Mock-Role')).toBe('operator');
+    expect(validationRequest.request.body).toEqual(payload);
+    validationRequest.flush({ valid: true, checks: [] });
+    await expect(validation).resolves.toEqual({ valid: true, checks: [] });
+
+    const registration = api.registration('app/42');
+    const getRequest = http.expectOne('http://127.0.0.1:4301/api/registrations/app%2F42');
+    expect(getRequest.request.method).toBe('GET');
+    getRequest.flush({ applicationId: 'app/42', application: payload.application, environments: [], monitoring: 'ACTIVE', createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-16T10:00:00Z' });
+    await expect(registration).resolves.toMatchObject({ applicationId: 'app/42' });
+
+    const updated = api.updateRegistration('app/42', payload, 'platform-admin');
+    const putRequest = http.expectOne('http://127.0.0.1:4301/api/registrations/app%2F42');
+    expect(putRequest.request.method).toBe('PUT');
+    expect(putRequest.request.headers.get('X-Mock-Role')).toBe('platform-admin');
+    expect(putRequest.request.body).toEqual(payload);
+    putRequest.flush({ applicationId: 'app/42', application: payload.application, environments: [], monitoring: 'ACTIVE', createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-16T11:00:00Z' });
+    await expect(updated).resolves.toMatchObject({ updatedAt: '2026-12-16T11:00:00Z' });
+  });
+
+  it('creates and deletes an application environment with role headers', async () => {
+    const input = {
+      name: 'prod', baseUrl: 'https://checkout.example.com', healthPath: '/health', metricsPath: '/metrics',
+      springBootAdminName: 'checkout-api', anomaly: { metricName: 'errors', tag: 'level:error', errorThreshold: 3, windowSeconds: 120 },
+      sources: {}, notifications: { channels: [] }, enabled: true,
+    };
+    const created = api.createApplicationEnvironment('app-42', input, 'operator');
+    const createRequest = http.expectOne('http://127.0.0.1:4301/api/applications/app-42/environments');
+    expect(createRequest.request.method).toBe('POST');
+    expect(createRequest.request.headers.get('X-Mock-Role')).toBe('operator');
+    expect(createRequest.request.body).toEqual(input);
+    createRequest.flush({ ...input, environmentId: 'prod-env' }, { status: 201, statusText: 'Created' });
+    await expect(created).resolves.toMatchObject({ environmentId: 'prod-env' });
+
+    const deleted = api.deleteApplicationEnvironment('app-42', 'prod-env', 'operator');
+    const deleteRequest = http.expectOne('http://127.0.0.1:4301/api/applications/app-42/environments/prod-env');
+    expect(deleteRequest.request.method).toBe('DELETE');
+    expect(deleteRequest.request.headers.get('X-Mock-Role')).toBe('operator');
+    deleteRequest.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(deleted).resolves.toBeNull();
+  });
+
+  it('loads dashboard, application, and environment collections from their read endpoints', async () => {
+    const dashboard = TestBed.runInInjectionContext(() => api.dashboardSummary());
+    const applications = TestBed.runInInjectionContext(() => api.applications());
+    const environments = TestBed.runInInjectionContext(() => api.environments());
+    TestBed.flushEffects();
+
+    http.expectOne('http://127.0.0.1:4301/api/dashboard/summary').flush({ generatedAt: '2026-12-16T10:00:00Z' });
+    http.expectOne('http://127.0.0.1:4301/api/applications').flush({ items: [], generatedAt: '2026-12-16T10:00:00Z' });
+    http.expectOne('http://127.0.0.1:4301/api/environments').flush({ items: [] });
+    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(dashboard.value()?.generatedAt).toBe('2026-12-16T10:00:00Z');
+    expect(applications.value()?.items).toEqual([]);
+    expect(environments.value()?.items).toEqual([]);
   });
 
   it('uses the monitoring status endpoint with the requested action and reason', async () => {
