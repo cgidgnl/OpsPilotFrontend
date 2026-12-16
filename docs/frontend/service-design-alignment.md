@@ -6,19 +6,9 @@
 
 The proposal describes a single Spring Modulith application with seven internal modules. The Angular app is a separate browser client. Internal Spring events, scheduled/backend event intake, data collection, AI execution, and persistence belong to the service; the browser reads public REST APIs and submits configuration or human decisions.
 
-```mermaid
-flowchart LR
-  Sources[Spring Boot Admin and source systems] -->|events / read-only collection| Backend[Spring Modulith platform]
-  Backend --> Registry[Registry]
-  Backend --> Intake[Event Intake]
-  Backend --> Anomaly[Anomaly Detection]
-  Backend --> Evidence[Evidence Collection]
-  Backend --> Knowledge[Knowledge and Vector]
-  Backend --> Investigation[Investigation]
-  Backend --> Approval[Notification and Approval]
-  Browser[Angular frontend] <-->|public REST API| Backend
-  Mock[Local mock API] <-->|same UI data-access boundary| Browser
-```
+![OpsPilot AI service and frontend boundary](./diagrams/service-design-alignment.svg)
+
+[Open the service and frontend boundary diagram](./diagrams/service-design-alignment.svg)
 
 ## Backend module status in the proposal
 

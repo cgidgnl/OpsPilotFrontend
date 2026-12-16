@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="760" viewBox="0 0 1320 760" role="img" aria-labelledby="title desc">
+  <title id="title">OpsPilot AI service design and frontend boundary</title>
+  <desc id="desc">Spring Boot Admin sends events and configured systems provide read-only evidence to a Spring Modulith platform containing seven internal modules. The Angular frontend uses public REST APIs. During MVP v-1 development, it can use the local mock API through the same data-access boundary.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#52647a"/></marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2463a5"/></marker>
+    <style>
+      .bg{fill:#f4f7fb}.panel{fill:#fff;stroke:#bfccda;stroke-width:2}.backend{fill:#eef5ff;stroke:#2866a5;stroke-width:3}.source{fill:#fff8e9;stroke:#d69b33;stroke-width:2}.frontend{fill:#eaf3ff;stroke:#4382d3;stroke-width:2}.mock{fill:#f4efff;stroke:#8060c8;stroke-width:2}.module{fill:#fff;stroke:#9cb4cd;stroke-width:2}.module-primary{fill:#e7f2ff;stroke:#4382d3;stroke-width:2}.line{fill:none;stroke:#52647a;stroke-width:3;marker-end:url(#arrow)}.api-line{fill:none;stroke:#2463a5;stroke-width:3;marker-start:url(#arrow-blue);marker-end:url(#arrow-blue)}.dash{fill:none;stroke:#8060c8;stroke-width:3;stroke-dasharray:8 7;marker-start:url(#arrow);marker-end:url(#arrow)}.title{font:700 29px Arial,sans-serif;fill:#142847}.subtitle{font:16px Arial,sans-serif;fill:#52647a}.heading{font:700 19px Arial,sans-serif;fill:#172b4d}.label{font:600 16px Arial,sans-serif;fill:#172b4d}.small{font:14px Arial,sans-serif;fill:#52647a}.tag{font:700 12px Arial,sans-serif;letter-spacing:1px;fill:#386ea8}.foot{font:14px Arial,sans-serif;fill:#41536a}
+    </style>
+  </defs>
+
+  <rect class="bg" width="1320" height="760" rx="18"/>
+  <text class="title" x="36" y="48">OpsPilot AI · service design and frontend boundary</text>
+  <text class="subtitle" x="36" y="77">Proposal architecture: one Spring Modulith platform; Angular calls public REST APIs and never connects directly to source systems.</text>
+
+  <rect class="panel" x="28" y="125" width="260" height="500" rx="16"/>
+  <text class="heading" x="50" y="160">External systems</text>
+  <rect class="source" x="48" y="186" width="220" height="142" rx="12"/>
+  <text class="tag" x="66" y="213">EVENT TRIGGER</text>
+  <text class="label" x="66" y="244">Spring Boot Admin</text>
+  <text class="small" x="66" y="270">Sends health/metric events</text>
+  <text class="small" x="66" y="293">to Event Intake</text>
+  <rect class="source" x="48" y="352" width="220" height="182" rx="12"/>
+  <text class="tag" x="66" y="379">READ-ONLY EVIDENCE</text>
+  <text class="label" x="66" y="411">Splunk</text>
+  <text class="label" x="66" y="439">GitHub</text>
+  <text class="label" x="66" y="467">Azure DevOps</text>
+  <text class="small" x="66" y="505">Queried after anomaly confirmation</text>
+  <text class="small" x="50" y="570">Adapters and credentials stay</text>
+  <text class="small" x="50" y="592">on the backend.</text>
+
+  <path class="line" d="M288 257h23v-58h303v6"/>
+  <text class="small" x="430" y="191">SBA events</text>
+  <path class="line" d="M288 443h24v117h753v-250h-91v-9"/>
+  <text class="small" x="430" y="548">Read-only evidence after anomaly confirmation</text>
+
+  <rect class="backend" x="330" y="115" width="750" height="530" rx="18"/>
+  <text class="tag" x="354" y="149">PROPOSED BACKEND · SINGLE SPRING MODULITH APPLICATION</text>
+  <text class="small" x="354" y="174">Internal modules communicate through Spring events; each owns its responsibilities and data.</text>
+
+  <rect class="module" x="355" y="213" width="158" height="88" rx="11"/>
+  <text class="heading" x="373" y="246">1 · Registry</text>
+  <text class="small" x="373" y="273">Apps and config</text>
+  <rect class="module-primary" x="535" y="213" width="158" height="88" rx="11"/>
+  <text class="heading" x="550" y="246">2 · Event Intake</text>
+  <text class="small" x="550" y="273">Validate and dedupe</text>
+  <rect class="module" x="715" y="213" width="158" height="88" rx="11"/>
+  <text class="heading" x="730" y="246">3 · Anomaly</text>
+  <text class="small" x="730" y="273">Confirm / clear</text>
+  <rect class="module-primary" x="895" y="213" width="158" height="88" rx="11"/>
+  <text class="heading" x="910" y="246">4 · Evidence</text>
+  <text class="small" x="910" y="273">Source adapters</text>
+
+  <path class="line" d="M513 257h18"/>
+  <path class="line" d="M693 257h18"/>
+  <path class="line" d="M873 257h18"/>
+
+  <rect class="module" x="430" y="392" width="180" height="92" rx="11"/>
+  <text class="heading" x="447" y="427">5 · Knowledge / Vector</text>
+  <text class="small" x="447" y="455">Chunk and index evidence</text>
+  <rect class="module-primary" x="635" y="392" width="180" height="92" rx="11"/>
+  <text class="heading" x="653" y="427">6 · Investigation</text>
+  <text class="small" x="653" y="455">Evidence-grounded report</text>
+  <rect class="module" x="840" y="392" width="205" height="92" rx="11"/>
+  <text class="heading" x="858" y="427">7 · Notification / Approval</text>
+  <text class="small" x="858" y="455">Human decision and audit</text>
+
+  <path class="line" d="M974 301v42h-454v40"/>
+  <text class="small" x="709" y="332">evidence collected after anomaly confirmed</text>
+  <path class="line" d="M610 438h18"/>
+  <path class="line" d="M815 438h18"/>
+
+  <rect class="frontend" x="1120" y="200" width="174" height="148" rx="14"/>
+  <text class="tag" x="1138" y="229">BROWSER</text>
+  <text class="heading" x="1138" y="261">Angular frontend</text>
+  <text class="small" x="1138" y="290">Registry, incidents,</text>
+  <text class="small" x="1138" y="313">investigation, decisions</text>
+  <path class="api-line" d="M1080 272h34"/>
+  <text class="small" x="1082" y="252">public REST</text>
+
+  <rect class="mock" x="1120" y="430" width="174" height="112" rx="14"/>
+  <text class="tag" x="1138" y="459">LOCAL DEVELOPMENT</text>
+  <text class="heading" x="1138" y="490">Mock API</text>
+  <text class="small" x="1138" y="516">Same UI data boundary</text>
+  <path class="dash" d="M1207 430v-73"/>
+  <text class="small" x="1216" y="393">or</text>
+
+  <rect x="28" y="670" width="1266" height="58" rx="12" fill="#e6edf5"/>
+  <text class="foot" x="50" y="695">MVP v-1 status: Angular screens use the local mock. The seven service modules, persistence, connectors, AI, notifications and production auth are backend work.</text>
+  <text class="foot" x="50" y="716">The proposal is a draft. It describes Registry and Incident Handling as partly built; it does not establish implementation status for this frontend.</text>
+</svg>
