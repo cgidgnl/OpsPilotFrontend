@@ -44,7 +44,9 @@
             <span class="nav-item-icon" aria-hidden="true">{{ item.initials }}</span>
             <span>{{ item.label }}</span>
             @if (item.path === '/incidents') {
-              <span class="nav-count" aria-label="4 open incidents">4</span>
+              @if (openIncidents.hasValue()) {
+                <span class="nav-count" [attr.aria-label]="openIncidents.value().total + ' open incidents'">{{ openIncidents.value().total }}</span>
+              }
             }
           </a>
         }
