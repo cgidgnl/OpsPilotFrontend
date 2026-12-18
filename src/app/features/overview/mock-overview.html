@@ -6,24 +6,23 @@
         <h1 id="overview-title">Good to see you, {{ role()?.name ?? 'Operator' }}.</h1>
         <p>Platform health, incident activity, and recent deployment context.</p>
       </div>
-      <span class="phase-badge">PHASE 2 · MOCK DATA</span>
     </div>
   </header>
 
   @if (summary.isLoading()) {
-    <app-page-state state="loading" title="Loading platform health" description="Reading the latest mock dashboard snapshot." />
+    <app-page-state state="loading" title="Loading platform health" description="Reading the latest platform snapshot." />
   } @else if (summary.error()) {
     <app-page-state
       state="error"
       title="Dashboard data is unavailable"
-      description="Start the local mock API with npm run mock:api, then retry."
+      description="Check the platform API connection, then retry."
       actionLabel="Retry"
       (action)="summary.reload()"
     />
   } @else if (summary.hasValue()) {
     @let snapshot = summary.value();
     <div class="dashboard-meta">
-      <span class="snapshot-indicator"><span aria-hidden="true"></span> Mock snapshot</span>
+      <span class="snapshot-indicator"><span aria-hidden="true"></span> Platform snapshot</span>
       <span>Updated {{ snapshot.generatedAt | date: 'medium' }}</span>
     </div>
 

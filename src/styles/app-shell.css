@@ -10,8 +10,6 @@
 .app-brand-mark span:nth-child(2) { height: 72%; opacity: .8; }
 .app-brand-mark span:nth-child(3) { height: 100%; }
 .topbar-right { display: flex; align-items: center; gap: 18px; }
-.environment-badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #e3eaf1; border-radius: 999px; color: #61738a; background: #fbfcfe; font-size: 9px; font-weight: 750; letter-spacing: .08em; }
-.environment-badge > span { width: 6px; height: 6px; border-radius: 50%; background: #d49b3f; }
 .active-user { display: inline-flex; align-items: center; gap: 9px; color: #4f6076; font-size: 11px; font-weight: 650; }
 .user-avatar { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 50%; color: #fff; background: #356fa8; font-size: 9px; }
 .shell-sign-out { padding: 8px 10px; border: 1px solid #e0e7ef; border-radius: 9px; color: #506883; background: #fff; font-size: 10px; font-weight: 650; cursor: pointer; }
@@ -63,7 +61,6 @@
 @media (max-width: 760px) {
   .app-topbar { height: 60px; padding: 0 15px; }
   .topbar-right { gap: 9px; }
-  .environment-badge { padding: 6px 8px; font-size: 7px; }
   .active-user { font-size: 0; }
   .user-avatar { font-size: 9px; }
   .shell-sign-out { padding: 7px 8px; font-size: 9px; }

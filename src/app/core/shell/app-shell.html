@@ -19,7 +19,6 @@
         <span aria-hidden="true">{{ theme.isDark() ? '☀' : '☾' }}</span>
         <span class="theme-toggle-label">{{ theme.isDark() ? 'Light' : 'Dark' }}</span>
       </button>
-      <span class="environment-badge"><span aria-hidden="true"></span> LOCAL MOCK</span>
       @if (role(); as activeRole) {
         <span class="active-user" [attr.aria-label]="'Signed in as ' + activeRole.name">
           <span class="user-avatar" aria-hidden="true">{{ activeRole.initials }}</span>
@@ -55,7 +54,7 @@
         <span class="sidebar-note-mark" aria-hidden="true">i</span>
         <p>Role preview is local. Platform APIs enforce real access.</p>
       </div>
-      <p class="sidebar-version">OPSPILOT AI <span>FRONTEND PREVIEW</span></p>
+      <p class="sidebar-version">OPSPILOT AI <span>MVP v-1</span></p>
     </aside>
 
     <div class="app-main-column">

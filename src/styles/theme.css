@@ -34,7 +34,6 @@
 :root[data-theme='dark'] .app-topbar,
 :root[data-theme='dark'] .app-sidebar,
 :root[data-theme='dark'] .app-footer,
-:root[data-theme='dark'] .environment-badge,
 :root[data-theme='dark'] .overview-welcome,
 :root[data-theme='dark'] .capability-card,
 :root[data-theme='dark'] .phase-badge,
@@ -108,14 +107,12 @@
   background: #17263a;
 }
 
-:root[data-theme='dark'] .environment-badge,
 :root[data-theme='dark'] .nav-item-icon,
 :root[data-theme='dark'] .phase-badge,
 :root[data-theme='dark'] .capability-count {
   color: var(--color-muted);
 }
 
-:root[data-theme='dark'] .environment-badge { background: #172438; }
 :root[data-theme='dark'] .app-brand-mark { border-color: #344963; background: #1b2c42; }
 :root[data-theme='dark'] .nav-count { color: #f0aaa3; background: #3a252b; }
 

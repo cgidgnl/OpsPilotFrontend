@@ -95,7 +95,6 @@ app-mock-overview-page {
 .app-brand {
   font-size: 1.125rem;
 }
-.environment-badge,
 .nav-caption,
 .nav-item-icon,
 .nav-count,
@@ -148,9 +147,6 @@ app-mock-overview-page {
 }
 
 @media (max-width: 760px) {
-  .environment-badge {
-    display: none;
-  }
   .active-user-name {
     display: none;
   }
