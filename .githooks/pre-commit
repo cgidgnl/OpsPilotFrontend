@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+git diff --cached --check
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+if printf '%s\n' "$staged_files" | grep -Eq '^(src/|tools/mock-api/|angular\.json$|package(-lock)?\.json$|tsconfig[^/]*\.json$)'; then
+  npm test -- --watch=false
+  npm run build
+fi

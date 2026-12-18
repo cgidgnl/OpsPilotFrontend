@@ -1,0 +1,50 @@
+name: Bug report
+description: Report incorrect or unexpected behavior.
+title: "fix: "
+body:
+  - type: input
+    id: project-item
+    attributes:
+      label: Kanban item
+      description: Link the GitHub Project item, or add this issue to the project after creation.
+      placeholder: Paste the Project item URL if available
+    validations:
+      required: false
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: What happened? Include the page, role, and relevant error text.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as ...
+        2. Open ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and evidence
+      description: Browser, app/mock API mode, screenshots, console/network details. Remove secrets and sensitive data.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Fix acceptance criteria
+      description: How will we confirm the issue is resolved?
+    validations:
+      required: true
