@@ -1,0 +1,47 @@
+name: Feature
+description: Propose a user-facing capability or workflow improvement.
+title: "feat: "
+body:
+  - type: input
+    id: project-item
+    attributes:
+      label: Kanban item
+      description: Link the GitHub Project item, or add this issue to the project after creation.
+      placeholder: Paste the Project item URL if available
+    validations:
+      required: false
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and user
+      description: Who needs this and what are they trying to accomplish?
+      placeholder: As a ..., I need ... so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe the expected behavior and boundaries.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List verifiable outcomes. Include permission, loading/error, and accessibility expectations when relevant.
+      placeholder: |
+        - [ ] Given ..., when ..., then ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - blocking
+        - P1 - next
+        - P2 - later
+    validations:
+      required: true
