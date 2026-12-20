@@ -31,6 +31,7 @@ The service proposal describes seven internal Spring Modulith modules. Their pro
 - [Service design proposal alignment](docs/frontend/service-design-alignment.md)
 - [Mock API contract and run details](docs/frontend/mock-api/README.md)
 - [Project collaboration guide](CONTRIBUTING.md)
+- [MVP v-1 backlog](docs/backlog/README.md)
 
 ## Angular CLI
 
