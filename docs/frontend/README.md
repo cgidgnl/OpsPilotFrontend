@@ -9,10 +9,11 @@ This folder documents the OpsPilot AI Angular MVP v-1 and its alignment with the
 - [Implementation roadmap](./roadmap.md) — phased work, dependencies, and completion gates.
 - [Phase 0 requirements](./phase-0-requirements.md) — discovery, contract, UX, and readiness requirements before feature development.
 - [Recommended roles and state model](./domain-model.md) — role capabilities, incident/investigation/recommendation/action states, and mock-login assumptions.
-- [User flows](./user-flows.md) — Mermaid diagrams for incident investigation and configuration.
+- [User flows](./user-flows.md) — SVG diagrams for incident investigation and configuration.
 - [API and UI state contracts](./api-and-state.md) — frontend-facing data needs and loading/error behavior to agree with the backend.
 - [P0 mock API contract](./mock-api/README.md) — provisional OpenAPI contract and JSON fixtures for starting frontend work with mocked data.
 - [Service design alignment and status](./service-design-alignment.md) — proposal responsibilities, frontend endpoint coverage, implemented MVP v-1 status, and backend dependencies.
+- [MVP v-1 backlog](../backlog/README.md) — import-ready work items with acceptance criteria, dependencies, and contributor checklists.
 
 ## Current starting point
 
@@ -20,7 +21,7 @@ The repository has an Angular 22.3 app with a local mock role-login flow, respon
 
 ## What to implement next
 
-Follow the [roadmap](./roadmap.md) for remaining MVP v-1 work and [service design alignment](./service-design-alignment.md) for backend dependencies. The main end-to-end frontend MVP flow is implemented; next work should prioritize contract reconciliation and integration readiness rather than rebuilding completed incident screens.
+Follow the [roadmap](./roadmap.md) for sequencing, the [backlog](../backlog/README.md) for actionable items, and [service design alignment](./service-design-alignment.md) for backend dependencies. The main end-to-end frontend MVP flow is implemented; next work should prioritize contract reconciliation and integration readiness rather than rebuilding completed incident screens.
 
 ## Planning assumptions
 
