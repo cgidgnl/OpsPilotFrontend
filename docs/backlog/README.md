@@ -1,6 +1,6 @@
 # OpsPilot AI MVP v-1 backlog
 
-This is the repository's import-ready backlog for frontend work and the API dependencies needed to deliver it. The items are proposals, not live GitHub Issues or committed delivery dates. The environment has no GitHub CLI or issue/project connector, so no remote board items were created. When a maintainer imports an item, assign its GitHub issue number and add that issue to the team Kanban project.
+This is the repository's import-ready backlog for frontend work and the API dependencies needed to deliver it. The items are proposals, not live GitHub Issues or committed delivery dates. Create accepted items as GitHub Issues and add them to the team Kanban project when the team is ready to schedule them.
 
 ## Priorities
 
@@ -29,6 +29,7 @@ Priorities are recommendations based on the current frontend and the Dec 1, 2026
 | [FE-008](./FE-008-evidence-security.md) | Evidence source health, privacy, and retention | P0 | Evidence Collection and security principles |
 | [FE-009](./FE-009-investigation-knowledge.md) | Evidence-grounded investigation and knowledge UX | P1 | Knowledge/Vector and Investigation modules |
 | [FE-010](./FE-010-event-freshness.md) | Incident processing stages and freshness updates | P1 | Event Intake and Anomaly Detection |
+| [FE-011](./FE-011-renovate-dependency-automation.md) | Renovate dependency update automation | P1 | Repository bot access, CI checks, and dependency policy |
 
 ## Suggested delivery order
 
