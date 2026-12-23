@@ -19,8 +19,13 @@ Live connector execution, chat, outbound notifications, and feedback remain outs
 ## Files
 
 - [`openapi.yaml`](./openapi.yaml) — OpenAPI 3.1 contract for the local MVP v-1 endpoints.
+- [`applications-swagger.yaml`](./applications-swagger.yaml) — converted Swagger/OpenAPI YAML for the standalone application resource specification.
 - [`fixtures/`](./fixtures/) — JSON examples used by the OpenAPI examples.
 - [`../../../tools/mock-api/server.mjs`](../../../tools/mock-api/server.mjs) — local Node mock server serving these fixtures.
+
+## Swagger UI
+
+Run `npm run swagger` and open `http://127.0.0.1:4302/` to browse the standalone application specification. Set `SWAGGER_PORT` to change the port. The UI is local-only and does not provide an API: **Try it out** sends requests to `http://localhost:8090`, as specified in the document. That backend must be running and allow cross-origin requests from the Swagger UI origin. This specification differs from the local frontend mock contract.
 
 ## Proposed behavior
 

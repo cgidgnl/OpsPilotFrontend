@@ -1,0 +1,193 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+  - url: http://localhost:8090
+    description: Generated server url
+tags:
+  - name: Applications
+    description: Application resources and monitoring settings
+paths:
+  /applications/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Applications
+      summary: Get an application
+      operationId: get
+      responses:
+        '400':
+          description: Invalid request
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '404':
+          description: Application not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+    put:
+      tags:
+        - Applications
+      summary: Replace an application
+      description: Omitted optional settings are cleared or reset to their defaults.
+      operationId: update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationRequest'
+      responses:
+        '400':
+          description: Invalid request
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '404':
+          description: Application not found
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '409':
+          description: Application name already exists
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+    delete:
+      tags:
+        - Applications
+      summary: Delete an application
+      operationId: delete
+      responses:
+        '204':
+          description: Application deleted
+        '400':
+          description: Invalid request
+        '404':
+          description: Application not found
+  /applications:
+    get:
+      tags:
+        - Applications
+      summary: List applications
+      operationId: list
+      responses:
+        '400':
+          description: Invalid request
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationResponse'
+    post:
+      tags:
+        - Applications
+      summary: Create an application
+      operationId: create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationRequest'
+      responses:
+        '201':
+          description: Application created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '400':
+          description: Invalid request
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '409':
+          description: Application name already exists
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+components:
+  schemas:
+    ApplicationRequest:
+      type: object
+      description: Application settings. PUT replaces all writable settings; omitted settings use defaults.
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 0
+          maxLength: 100
+        description:
+          type: string
+          minLength: 0
+          maxLength: 500
+        ownerTeam:
+          type: string
+          minLength: 0
+          maxLength: 100
+        gitUrl:
+          type: string
+          description: Git repository URL (HTTPS or SSH)
+          example: https://github.com/acme/orders.git
+          minLength: 0
+          maxLength: 500
+        criticality:
+          type: string
+          pattern: LOW|MEDIUM|HIGH|CRITICAL
+        enabled:
+          type: boolean
+          description: Whether to process metric readings for this application; defaults to true
+        errorThreshold:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        windowSeconds:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+    ApplicationResponse:
+      type: object
+      description: Application resource with monitoring settings
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        ownerTeam:
+          type: string
+        gitUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        criticality:
+          type: string
+        enabled:
+          type: boolean
+        errorThreshold:
+          type: integer
+          format: int32
+        windowSeconds:
+          type: integer
+          format: int32
