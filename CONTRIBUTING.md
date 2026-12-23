@@ -83,6 +83,10 @@ Configure these on GitHub for the `main` branch (local hooks can be bypassed and
 
 Branch protection is configured in repository settings, not by the files in this repository. GitHub Project board automation and required reviewers are also organization/repository settings and must be configured by a maintainer.
 
+## Dependency update maintenance
+
+Renovate update PRs follow the same review, branch protection, and CI requirements as other contributions. Maintainers should use the [Renovate runbook](docs/maintenance/renovate.md) for dependency PR triage, artifact failures, TypeScript/Angular compatibility, and pausing or resuming the app.
+
 ## Local setup
 
 Install the repository-managed Git hooks once per clone:

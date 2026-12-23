@@ -2,7 +2,7 @@
 
 **Priority:** P1 · **Status:** In progress · **Area:** Repository maintenance and supply-chain hygiene
 
-Core Renovate integration is active and dependency PRs have been merged. Remaining work is to agree and document the operating schedule/concurrency policy, audit app permissions, and add maintainer runbook guidance.
+Core Renovate integration is active and dependency PRs have been merged. App permissions have been reviewed and the maintainer runbook is included. Remaining work is to agree and configure the operating schedule and concurrent PR limit.
 
 ## Description
 
@@ -17,26 +17,27 @@ As a maintainer, I can see dependency updates as focused pull requests, understa
 ## Scope and acceptance criteria
 
 - [x] The Mend-hosted Renovate GitHub App is operating on this repository; generated dependency PRs confirm the integration is active.
-- [ ] Repository/organization owners review and approve the App's permissions and least-privilege scope.
+- [x] Repository/organization owner reviewed the App's permissions and confirmed the current scope is acceptable.
 - [x] Renovate detects npm manifests, `package-lock.json`, and GitHub Actions workflow dependencies.
 - [ ] Renovate's schedule and concurrent PR limit are explicitly agreed, configured, and documented.
 - [x] Updates are grouped where appropriate (including Angular framework packages) and unrelated dependencies are presented in focused PRs.
 - [x] Renovate pull requests use recognizable titles/branches and describe the package/version changes.
 - [x] Dependency PRs run `Frontend CI`; the active `main` rules require the `frontend-ci` check and reviews.
 - [x] Auto-merge is disabled; dependency PRs require review and successful checks.
-- [ ] Renovate does not expose secrets, gain unnecessary write permissions, or create changes outside dependency management without maintainer approval.
-- [ ] Setup, configuration ownership, troubleshooting, and pausing Renovate are documented in the maintainer guide.
+- [x] No secrets are stored in Renovate configuration; App permissions were reviewed, update scope is limited to dependency files/workflows, and PR review/CI protections remain enforced.
+- [x] Setup, configuration ownership, troubleshooting, and pausing Renovate are documented in the [maintainer runbook](../maintenance/renovate.md).
 
-## Verification notes (2026-12-22)
+## Verification notes (2026-12-23)
 
 - [Renovate configuration](../../renovate.json) is on `main` from [PR #24](https://github.com/cgidgnl/OpsPilotFrontend/pull/24). It extends `config:recommended` and limits TypeScript to `>=6.0.0 <6.1.0`, matching Angular 22's peer dependency range.
 - [PR #14](https://github.com/cgidgnl/OpsPilotFrontend/pull/14), [#15](https://github.com/cgidgnl/OpsPilotFrontend/pull/15), [#16](https://github.com/cgidgnl/OpsPilotFrontend/pull/16), [#17](https://github.com/cgidgnl/OpsPilotFrontend/pull/17), [#18](https://github.com/cgidgnl/OpsPilotFrontend/pull/18), [#19](https://github.com/cgidgnl/OpsPilotFrontend/pull/19), [#20](https://github.com/cgidgnl/OpsPilotFrontend/pull/20), and [#21](https://github.com/cgidgnl/OpsPilotFrontend/pull/21) merged with successful `frontend-ci` checks.
 - [PR #22](https://github.com/cgidgnl/OpsPilotFrontend/pull/22) was auto-closed without merging after its TypeScript 7 update failed dependency resolution; [PR #23](https://github.com/cgidgnl/OpsPilotFrontend/pull/23) was closed without merging because the npm 12 major update competed with the npm 11 update.
 - The active `main` rules require `frontend-ci`, strict up-to-date status checks, and two approvals. The Renovate PRs remained subject to review; no auto-merge was enabled.
+- Repository owner reviewed the Renovate App permissions and confirmed they look appropriate (2026-12-23).
 
 ## Dependencies and decisions
 
-Resolved: the Mend-hosted Renovate GitHub App is active, npm and GitHub Actions updates are being proposed, TypeScript is restricted to Angular's supported range, and `frontend-ci` plus review requirements are active on `main`. Remaining decisions: app permission review, update schedule, concurrent PR limit, and whether Docker dependencies should be included.
+Resolved: the Mend-hosted Renovate GitHub App is active, its permissions have been reviewed by the repository owner, npm and GitHub Actions updates are being proposed, TypeScript is restricted to Angular's supported range, and `frontend-ci` plus review requirements are active on `main`. Docker update support is out of current scope because the repository has no Dockerfile or Compose manifest. Remaining decisions: update schedule and concurrent PR limit.
 
 ## Contribution guide
 
