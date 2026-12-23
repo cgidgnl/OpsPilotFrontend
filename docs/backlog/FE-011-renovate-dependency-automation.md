@@ -2,7 +2,7 @@
 
 **Priority:** P1 · **Status:** In progress · **Area:** Repository maintenance and supply-chain hygiene
 
-Core Renovate integration is active and dependency PRs have been merged. App permissions have been reviewed and the maintainer runbook is included. Remaining work is to agree and configure the operating schedule and concurrent PR limit.
+Core Renovate integration is active and dependency PRs have been merged. App permissions have been reviewed, the maintainer runbook is included, and this branch configures the update schedule and concurrent PR limit. Keep FE-011 in progress until the configuration is merged and a later Renovate run confirms it.
 
 ## Description
 
@@ -19,7 +19,7 @@ As a maintainer, I can see dependency updates as focused pull requests, understa
 - [x] The Mend-hosted Renovate GitHub App is operating on this repository; generated dependency PRs confirm the integration is active.
 - [x] Repository/organization owner reviewed the App's permissions and confirmed the current scope is acceptable.
 - [x] Renovate detects npm manifests, `package-lock.json`, and GitHub Actions workflow dependencies.
-- [ ] Renovate's schedule and concurrent PR limit are explicitly agreed, configured, and documented.
+- [x] Renovate's schedule and concurrent PR limit are explicitly agreed, configured, and documented.
 - [x] Updates are grouped where appropriate (including Angular framework packages) and unrelated dependencies are presented in focused PRs.
 - [x] Renovate pull requests use recognizable titles/branches and describe the package/version changes.
 - [x] Dependency PRs run `Frontend CI`; the active `main` rules require the `frontend-ci` check and reviews.
@@ -34,10 +34,11 @@ As a maintainer, I can see dependency updates as focused pull requests, understa
 - [PR #22](https://github.com/cgidgnl/OpsPilotFrontend/pull/22) was auto-closed without merging after its TypeScript 7 update failed dependency resolution; [PR #23](https://github.com/cgidgnl/OpsPilotFrontend/pull/23) was closed without merging because the npm 12 major update competed with the npm 11 update.
 - The active `main` rules require `frontend-ci`, strict up-to-date status checks, and two approvals. The Renovate PRs remained subject to review; no auto-merge was enabled.
 - Repository owner reviewed the Renovate App permissions and confirmed they look appropriate (2026-12-23).
+- This branch configures regular updates for Monday 00:00–05:59 Europe/Amsterdam, limits regular concurrent PRs to five, and keeps auto-merge off. Verify behavior after merge.
 
 ## Dependencies and decisions
 
-Resolved: the Mend-hosted Renovate GitHub App is active, its permissions have been reviewed by the repository owner, npm and GitHub Actions updates are being proposed, TypeScript is restricted to Angular's supported range, and `frontend-ci` plus review requirements are active on `main`. Docker update support is out of current scope because the repository has no Dockerfile or Compose manifest. Remaining decisions: update schedule and concurrent PR limit.
+Resolved: the Mend-hosted Renovate GitHub App is active, its permissions have been reviewed by the repository owner, npm and GitHub Actions updates are being proposed, TypeScript is restricted to Angular's supported range, the regular update schedule/concurrent PR limit are configured, and `frontend-ci` plus review requirements are active on `main`. Docker update support is out of current scope because the repository has no Dockerfile or Compose manifest. Verify the schedule and PR limit after this config merges.
 
 ## Contribution guide
 

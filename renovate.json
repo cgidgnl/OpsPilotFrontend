@@ -1,6 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
+  "timezone": "Europe/Amsterdam",
+  "schedule": ["* 0-5 * * 1"],
+  "prConcurrentLimit": 5,
+  "automerge": false,
   "packageRules": [
     {
       "matchPackageNames": ["typescript"],

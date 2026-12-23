@@ -44,4 +44,6 @@ Record the reviewer, date, and any permission change in the Renovate backlog iss
 
 ## Schedule and concurrency policy
 
-The repository config does not currently set an explicit update schedule or PR concurrency limit. Agree those values with maintainers, then add `timezone`, `schedule`, and `prConcurrentLimit` to `renovate.json` in a separate PR. Use a schedule window long enough for the hosted Renovate service to process the repository, and document the intended timezone. A configured schedule should not be treated as a reason to delay urgent vulnerability fixes. [Renovate scheduling](https://docs.renovatebot.com/configuration-options/#schedule) · [PR concurrency limit](https://docs.renovatebot.com/configuration-options/#prconcurrentlimit)
+The repository config schedules regular Renovate updates for Monday from 00:00 through 05:59 in `Europe/Amsterdam`, with at most five concurrent PRs. Automatic merging is explicitly disabled. Revisit this policy with maintainers if the queue becomes difficult to review or updates are delayed.
+
+Vulnerability-fix PRs may be processed outside the normal schedule and regular PR limit. Review security updates promptly and do not rely on the weekly window for urgent fixes. [Renovate scheduling](https://docs.renovatebot.com/configuration-options/#schedule) · [PR concurrency limit](https://docs.renovatebot.com/configuration-options/#prconcurrentlimit)
