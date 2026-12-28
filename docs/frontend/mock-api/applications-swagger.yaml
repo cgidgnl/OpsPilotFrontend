@@ -29,18 +29,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApplicationPutRequest'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApplicationResponse'
         '404':
           description: Application not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       tags:
         - Applications
@@ -54,24 +48,30 @@ paths:
             schema:
               $ref: '#/components/schemas/ApplicationPutRequest'
       responses:
-        '400':
-          description: Invalid request
+        '200':
+          description: Application replaced
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ApplicationPutRequest'
+        '422':
+          description: Invalid application data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
         '404':
           description: Application not found
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Application name already exists
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags:
         - Applications
@@ -80,10 +80,12 @@ paths:
       responses:
         '204':
           description: Application deleted
-        '400':
-          description: Invalid request
         '404':
           description: Application not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /applications:
     get:
       tags:
@@ -99,14 +101,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ApplicationListItem'
-        '400':
-          description: Invalid request
+        '500':
+          description: Unable to list applications
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       tags:
         - Applications
@@ -125,18 +125,18 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApplicationResponse'
-        '400':
-          description: Invalid request
+        '422':
+          description: Invalid application data
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ValidationErrorResponse'
         '409':
           description: Application name already exists
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     ApplicationRequest:
@@ -388,3 +388,32 @@ components:
           type: string
           minLength: 1
           description: Team notification target
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ValidationErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            fieldErrors:
+              type: array
+              items:
+                type: object
+                required:
+                  - field
+                  - message
+                properties:
+                  field:
+                    type: string
+                  code:
+                    type: string
+                  message:
+                    type: string
