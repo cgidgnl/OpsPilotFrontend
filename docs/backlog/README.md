@@ -20,6 +20,16 @@ Priorities are recommendations based on the current frontend and the Dec 1, 2026
 | [FE-004](./FE-004-dashboard-overview.md) | Dashboard overview improvements | P1 | Dashboard summary/read model |
 | [FE-005](./FE-005-roles-permissions.md) | User roles, permissions, and backend expectations | P0 | Identity provider and capability profile |
 
+## Application registry follow-up
+
+These three items split the revised application lifecycle into registration, list/edit, and details so each can be implemented and reviewed separately.
+
+| ID | Backlog item | Priority | Key dependency |
+| --- | --- | --- | --- |
+| [FE-012](./FE-012-application-registration-contract.md) | Application registration contract and form | P0 | Registry request/response contract and field validation |
+| [FE-013](./FE-013-application-list-and-edit.md) | Applications table and update-only configuration | P1 | Application list/update APIs and anomaly/source update contracts |
+| [FE-014](./FE-014-application-details.md) | Application details from persisted create/update data | P1 | Application detail/read-after-update contract |
+
 ## Additional items from the service proposal
 
 | ID | Backlog item | Priority | Proposal area |
@@ -34,7 +44,7 @@ Priorities are recommendations based on the current frontend and the Dec 1, 2026
 ## Suggested delivery order
 
 1. Agree the backend OpenAPI, identity/session, authorization, error envelope, and dashboard read model (FE-001, FE-004, FE-005).
-2. Reconcile registration payload differences and registration checks (FE-002).
+2. Implement the revised application lifecycle: agree the registration contract (FE-012), then list/edit behavior (FE-013), then persisted details (FE-014). FE-002 is superseded by these focused items.
 3. Confirm incident list/detail, stage, transition, and update semantics (FE-003, FE-006, FE-010).
 4. Approve evidence access, PII masking, source failures, and retention (FE-008); then wire investigation/knowledge views (FE-009).
 5. Connect notifications and durable audit events (FE-007).
