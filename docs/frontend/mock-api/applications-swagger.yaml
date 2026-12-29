@@ -23,18 +23,18 @@ paths:
       summary: Get an application
       operationId: get
       responses:
-        '400':
-          description: Invalid request
+        '200':
+          description: Application found
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ApplicationPutRequest'
         '404':
           description: Application not found
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
     put:
       tags:
         - Applications
@@ -46,26 +46,32 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ApplicationRequest'
+              $ref: '#/components/schemas/ApplicationPutRequest'
       responses:
-        '400':
-          description: Invalid request
+        '200':
+          description: Application replaced
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ApplicationPutRequest'
+        '422':
+          description: Invalid application data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
         '404':
           description: Application not found
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Application name already exists
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags:
         - Applications
@@ -74,10 +80,12 @@ paths:
       responses:
         '204':
           description: Application deleted
-        '400':
-          description: Invalid request
         '404':
           description: Application not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /applications:
     get:
       tags:
@@ -85,14 +93,20 @@ paths:
       summary: List applications
       operationId: list
       responses:
-        '400':
-          description: Invalid request
+        '200':
+          description: Applications found
           content:
-            '*/*':
+            application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/ApplicationResponse'
+                  $ref: '#/components/schemas/ApplicationListItem'
+        '500':
+          description: Unable to list applications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       tags:
         - Applications
@@ -111,18 +125,18 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApplicationResponse'
-        '400':
-          description: Invalid request
+        '422':
+          description: Invalid application data
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ValidationErrorResponse'
         '409':
           description: Application name already exists
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationResponse'
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     ApplicationRequest:
@@ -163,6 +177,23 @@ components:
           type: integer
           format: int32
           exclusiveMinimum: 0
+    ApplicationPutRequest:
+      type: object
+      description: Complete application settings replaced by PUT.
+      allOf:
+        - $ref: '#/components/schemas/ApplicationRequest'
+        - type: object
+          properties:
+            environment:
+              $ref: '#/components/schemas/Environment'
+            anomalyDetection:
+              $ref: '#/components/schemas/AnomalyDetection'
+            dataSources:
+              type: array
+              items:
+                $ref: '#/components/schemas/DataSource'
+            notifications:
+              $ref: '#/components/schemas/Notifications'
     ApplicationResponse:
       type: object
       description: Application resource with monitoring settings
@@ -191,3 +222,198 @@ components:
         windowSeconds:
           type: integer
           format: int32
+        environment:
+          $ref: '#/components/schemas/Environment'
+        anomalyDetection:
+          $ref: '#/components/schemas/AnomalyDetection'
+        dataSources:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataSource'
+        notifications:
+          $ref: '#/components/schemas/Notifications'
+    ApplicationListItem:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        ownerTeam:
+          type: string
+        criticality:
+          type: string
+          enum:
+            - LOW
+            - MEDIUM
+            - HIGH
+            - CRITICAL
+    Environment:
+      type: object
+      required:
+        - name
+        - baseUrl
+        - healthPath
+        - metricsPath
+        - springBootAdminName
+        - enabled
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Environment name
+        baseUrl:
+          type: string
+          format: uri
+          description: Application base URL
+        healthPath:
+          type: string
+          pattern: '^/'
+          description: Application health endpoint path
+        metricsPath:
+          type: string
+          pattern: '^/'
+          description: Application metrics endpoint path
+        springBootAdminName:
+          type: string
+          description: Spring Boot Admin application name
+        enabled:
+          type: boolean
+          description: Whether the environment is enabled
+    AnomalyDetection:
+      type: object
+      required:
+        - metricName
+        - metricTag
+        - errorThreshold
+        - windowSeconds
+      properties:
+        metricName:
+          type: string
+          minLength: 1
+          description: Metric name used for anomaly detection
+        metricTag:
+          type: string
+          description: Metric tag used to identify the anomaly
+        errorThreshold:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Number of errors that triggers anomaly detection
+        windowSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Detection window in seconds
+    DataSource:
+      oneOf:
+        - $ref: '#/components/schemas/SplunkDataSource'
+        - $ref: '#/components/schemas/GitHubDataSource'
+        - $ref: '#/components/schemas/AzureDataSource'
+    SplunkDataSource:
+      type: object
+      required:
+        - index
+        - searchFilter
+        - secretRef
+      properties:
+        index:
+          type: string
+          minLength: 1
+          description: Splunk index
+        searchFilter:
+          type: string
+          minLength: 1
+          description: Splunk search filter
+        secretRef:
+          type: string
+          minLength: 1
+          description: Secret reference for Splunk credentials
+    GitHubDataSource:
+      type: object
+      required:
+        - repo
+        - secretRef
+      properties:
+        repo:
+          type: string
+          minLength: 1
+          description: GitHub repository
+        secretRef:
+          type: string
+          minLength: 1
+          description: Secret reference for GitHub credentials
+    AzureDataSource:
+      type: object
+      required:
+        - organization
+        - project
+        - pipelineIds
+        - secretRef
+      properties:
+        organization:
+          type: string
+          minLength: 1
+          description: Azure DevOps organization
+        project:
+          type: string
+          minLength: 1
+          description: Azure DevOps project
+        pipelineIds:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            minimum: 0
+          description: Azure DevOps pipeline IDs
+        secretRef:
+          type: string
+          minLength: 1
+          description: Secret reference for Azure DevOps credentials
+    Notifications:
+      type: object
+      properties:
+        emailNotificationTarget:
+          type: string
+          format: email
+          description: Email notification target
+        teamNotificationTarget:
+          type: string
+          minLength: 1
+          description: Team notification target
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ValidationErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            fieldErrors:
+              type: array
+              items:
+                type: object
+                required:
+                  - field
+                  - message
+                properties:
+                  field:
+                    type: string
+                  code:
+                    type: string
+                  message:
+                    type: string
