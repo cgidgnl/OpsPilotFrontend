@@ -24,11 +24,11 @@ Priorities are recommendations based on the current frontend and the Dec 1, 2026
 
 These three items split the revised application lifecycle into registration, list/edit, and details so each can be implemented and reviewed separately.
 
-| ID | Backlog item | Priority | Key dependency |
-| --- | --- | --- | --- |
-| [FE-012](./FE-012-application-registration-contract.md) | Application registration contract and form | P0 | Registry request/response contract and field validation |
-| [FE-013](./FE-013-application-list-and-edit.md) | Applications table and update-only configuration | P1 | Application list/update APIs and anomaly/source update contracts |
-| [FE-014](./FE-014-application-details.md) | Application details from persisted create/update data | P1 | Application detail/read-after-update contract |
+| ID | Backlog item | Priority | Key dependency | GitHub issue |
+| --- | --- | --- | --- | --- |
+| [FE-012](./FE-012-application-registration-contract.md) | Application registration contract and form | P0 | Registry request/response contract and field validation | [#30](https://github.com/cgidgnl/OpsPilotFrontend/issues/30) |
+| [FE-013](./FE-013-application-list-and-edit.md) | Applications table and update-only configuration | P1 | Application list/update APIs and anomaly/source update contracts | [#31](https://github.com/cgidgnl/OpsPilotFrontend/issues/31) |
+| [FE-014](./FE-014-application-details.md) | Application details from persisted create/update data | P1 | Application detail/read-after-update contract | [#32](https://github.com/cgidgnl/OpsPilotFrontend/issues/32) |
 
 ## Additional items from the service proposal
 
